@@ -64,6 +64,7 @@ jobs:
       - name: Build release APK
         working-directory: Frontend/android
         run: |
+          set +e
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon --console=plain > ../gradle.log 2>&1
           code=$?
