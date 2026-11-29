@@ -1,0 +1,79 @@
+name: Mobile CI
+on:
+  push:
+    branches: [main]
+    paths: ['Frontend/**', '.github/workflows/mobile-ci.yml']
+  pull_request:
+    paths: ['Frontend/**']
+
+jobs:
+  js:
+    name: Typecheck, lint, test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Frontend/package-lock.json
+      - run: npm ci
+      - name: Check
+        run: |
+          # Run every check, and surface failures as annotations (job logs are not downloadable by the authoring tools).
+          fail=0
+          run_step() {
+            name="$1"; shift
+            "$@" > step.log 2>&1
+            code=$?
+            cat step.log
+            if [ $code -ne 0 ]; then
+              msg=$(grep -vE '^\s*at |node_modules/' step.log | tail -c 3000 | sed ':a;N;$!ba;s/\n/%0A/g')
+              echo "::error title=$name::${msg}"
+              fail=1
+            fi
+          }
+          run_step Typecheck npx tsc --noEmit
+          run_step Lint npx eslint src __tests__ test-utils index.js --ext .ts,.tsx,.js --max-warnings 0
+          run_step Jest npx jest --ci
+          exit $fail
+
+  android:
+    name: Android release build
+    needs: js
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Frontend/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      - name: Build release APK
+        working-directory: Frontend/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --console=plain > ../gradle.log 2>&1
+          code=$?
+          tail -n 40 ../gradle.log
+          if [ $code -ne 0 ]; then
+            msg=$(grep -E "error:|FAILED|What went wrong|Execution failed|e: " -A3 ../gradle.log | head -c 3500 | sed ':a;N;$!ba;s/\n/%0A/g')
+            echo "::error title=AndroidBuild::${msg}"
+          fi
+          exit $code
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trvyam-management-android-release-apk
+          path: Frontend/android/app/build/outputs/apk/release/*.apk

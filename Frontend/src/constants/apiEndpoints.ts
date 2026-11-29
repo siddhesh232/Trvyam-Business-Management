@@ -1,0 +1,24 @@
+export const apiEndpoints = {
+  auth: {
+    login: '/auth/login',
+    refresh: '/auth/refresh',
+    logout: '/auth/logout',
+    forgotPassword: '/auth/admin/forgot-password',
+    resetPassword: '/auth/admin/reset-password',
+    changePassword: '/auth/change-password',
+  },
+  me: '/me',
+  businesses: '/businesses',
+  business: (id: number) => `/businesses/${id}`,
+  myPermissions: (id: number) => `/businesses/${id}/my-permissions`,
+  dashboard: (id: number) => `/businesses/${id}/dashboard`,
+  consolidatedDashboard: '/dashboard/consolidated',
+} as const;
+
+/** Endpoints that must never trigger the automatic token-refresh retry. */
+export const authFreeEndpoints: readonly string[] = [
+  apiEndpoints.auth.login,
+  apiEndpoints.auth.refresh,
+  apiEndpoints.auth.forgotPassword,
+  apiEndpoints.auth.resetPassword,
+];
