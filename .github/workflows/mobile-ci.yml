@@ -39,6 +39,9 @@ jobs:
           run_step Typecheck npx tsc --noEmit
           run_step Lint npx eslint src __tests__ test-utils index.js --ext .ts,.tsx,.js --max-warnings 0
           run_step Jest npx jest --ci
+          # A release bundle catches errors Jest cannot (e.g. syntax Metro's Babel preset does not transform).
+          run_step BundleAndroid npx react-native bundle --platform android --dev false --entry-file index.js --bundle-output /tmp/android.bundle --assets-dest /tmp/android-assets
+          run_step BundleIos npx react-native bundle --platform ios --dev false --entry-file index.js --bundle-output /tmp/ios.bundle --assets-dest /tmp/ios-assets
           exit $fail
 
   android:
@@ -70,7 +73,8 @@ jobs:
           code=$?
           tail -n 40 ../gradle.log
           if [ $code -ne 0 ]; then
-            msg=$(grep -E "error:|FAILED|What went wrong|Execution failed|e: " -A3 ../gradle.log | head -c 3500 | sed ':a;N;$!ba;s/\n/%0A/g')
+            msg=$(sed -n '/FAILURE: Build failed/,$p' ../gradle.log | head -c 3500 | sed ':a;N;$!ba;s/\n/%0A/g')
+            [ -z "$msg" ] && msg=$(grep -E "^e: |error:" ../gradle.log | head -c 3500 | sed ':a;N;$!ba;s/\n/%0A/g')
             echo "::error title=AndroidBuild::${msg}"
           fi
           exit $code
