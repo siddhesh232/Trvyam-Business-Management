@@ -14,7 +14,7 @@
   - [x] 7c Expenses + permission-gated member-wise breakdown, sales orders with server-side pricing
   - [x] 7d Payments (history, reversal, overpayment guard), GST invoices (numbering, CGST/SGST/IGST, PDF, cancel)
   - [x] 7e Returns + credit notes, financial adjustments, dashboard (per business + consolidated), daily/weekly/monthly/custom reports, audit-log API
-- [x] Phase 8 - React Native project (RN 0.88, TypeScript, Redux Toolkit, React Navigation, Axios, RHF+Zod, Keychain) - tsc/eslint/52 Jest tests pass locally and in `Mobile CI`
+- [x] Phase 8 - React Native project (RN 0.88, TypeScript, Redux Toolkit, React Navigation, Axios, RHF+Zod, Keychain) - tsc/eslint/52 Jest tests + Android/iOS bundles + Android release APK build all pass in `Mobile CI` (commit 1b6843f)
 - [x] Phase 9 - Design system (theme tokens from brand #253300) + reusable components (one per file)
 - [x] Phase 10 - Native splash (bootsplash) + animated splash + app icons + session-driven navigation (Splash/Auth/Main, role-gated)
 - [~] Phase 11-13 - Screens/Redux/API integration: DONE for auth (login, restore, logout, Admin reset/change password), consolidated dashboard, business list, profile, settings. TODO: all other screens (see Frontend/README.md)
