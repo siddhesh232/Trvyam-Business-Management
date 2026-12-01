@@ -12,6 +12,7 @@ import { colors } from '../../constants/colors';
 import { dimensions } from '../../constants/dimensions';
 import { strings } from '../../constants/strings';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
+import { useOpenBusiness } from '../../hooks/useOpenBusiness';
 import { fetchBusinesses } from '../../store/actions/businessActions';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { selectBusinessError, selectBusinesses, selectBusinessStatus } from '../../store/selectors/businessSelectors';
@@ -27,6 +28,7 @@ export function BusinessListScreen() {
   const error = useAppSelector(selectBusinessError);
   const [query, setQuery] = useState('');
   const debounced = useDebouncedValue(query);
+  const openBusiness = useOpenBusiness();
 
   const load = useCallback(() => {
     dispatch(fetchBusinesses({ q: debounced.trim() || undefined }));
@@ -70,7 +72,7 @@ export function BusinessListScreen() {
           refreshControl={<RefreshControl refreshing={status === 'loading'} onRefresh={load} tintColor={colors.primary} />}
           ItemSeparatorComponent={ItemGap}
           ListEmptyComponent={<EmptyState message={debounced ? 'No business matches your search.' : 'No businesses to show yet.'} />}
-          renderItem={({ item }) => <BusinessCard business={item} />}
+          renderItem={({ item }) => <BusinessCard business={item} onPress={() => openBusiness(item.id, item.name)} />}
           keyboardShouldPersistTaps="handled"
         />
       )}

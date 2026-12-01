@@ -1,6 +1,6 @@
 import { createAsyncThunk } from '@reduxjs/toolkit';
 import { businessService, BusinessListParams } from '../../services/businessService';
-import type { BusinessListItem, MyPermissions, PagedResult } from '../../types/api';
+import type { BusinessDetail, BusinessListItem, MyPermissions, PagedResult } from '../../types/api';
 import { toApiError } from '../../utils/apiClient';
 import type { SerializedError } from '../types';
 
@@ -25,6 +25,14 @@ export const fetchBusinesses = createAsyncThunk<PagedResult<BusinessListItem>, B
 export const fetchPermissions = createAsyncThunk<MyPermissions, number, Config>('business/fetchPermissions', async (businessId, { rejectWithValue }) => {
   try {
     return await businessService.myPermissions(businessId);
+  } catch (error) {
+    return rejectWithValue(ser(error));
+  }
+});
+
+export const fetchBusinessDetail = createAsyncThunk<BusinessDetail, number, Config>('business/fetchDetail', async (businessId, { rejectWithValue }) => {
+  try {
+    return await businessService.get(businessId);
   } catch (error) {
     return rejectWithValue(ser(error));
   }

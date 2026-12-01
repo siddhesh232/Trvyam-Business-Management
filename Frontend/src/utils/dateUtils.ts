@@ -21,3 +21,14 @@ export function addDays(value: string, days: number): string {
   d.setDate(d.getDate() + days);
   return toApiDate(d);
 }
+
+export type RangePreset = 'all' | 'month' | 'last30';
+
+/** Reporting windows used by the dashboards, in the Indian business day. 'all' sends no filter. */
+export function rangeForPreset(preset: RangePreset, now: Date = new Date()): { from?: string; to?: string } {
+  if (preset === 'all') {
+    return {};
+  }
+  const today = todayInIndia(now);
+  return preset === 'month' ? { from: `${today.slice(0, 8)}01`, to: today } : { from: addDays(today, -29), to: today };
+}

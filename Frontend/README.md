@@ -48,5 +48,5 @@ Rules: one screen per file, no logic in `index.js`, API calls only in `services/
 
 ## Status
 Phases 8-10 (setup, design system, splash, navigation, secure auth) are done with real API integration for: login, session restore,
-logout, Admin password reset/change, consolidated dashboard (Admin), business list, profile, settings. Remaining screens (Phase 11+):
-business detail/forms, members, customers, products, expenses, sales, payments, invoices, returns, reports, adjustments, audit log.
+logout, Admin password reset/change, consolidated dashboard (Admin), business list, business detail with the permission-aware business dashboard, profile, settings. Remaining screens (Phase 11+):
+business forms, members, customers, products, expenses, sales, payments, invoices, returns, reports, adjustments, audit log.

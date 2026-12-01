@@ -146,3 +146,75 @@ export interface ChangePasswordRequest {
   newPassword: string;
   confirmPassword: string;
 }
+
+export interface BusinessMember {
+  userId: number;
+  name: string;
+  username: string;
+  role: UserRole;
+  assignedAt: string;
+}
+
+export interface BusinessDetail {
+  id: number;
+  name: string;
+  description?: string | null;
+  gstNumber?: string | null;
+  category?: string | null;
+  logoUrl?: string | null;
+  addressLine?: string | null;
+  stateCode?: string | null;
+  isActive: boolean;
+  members: BusinessMember[];
+}
+
+export interface RecentSale {
+  id: number;
+  orderDate: string;
+  customerName: string;
+  finalAmount: number;
+}
+
+export interface ExpenseItem {
+  id: number;
+  expenseDate: string;
+  name: string;
+  totalAmount: number;
+  purchasedByName: string;
+  createdByName: string;
+}
+
+export interface MemberExpenseRow {
+  userId: number;
+  name: string;
+  totalAmount: number;
+  count: number;
+}
+
+export interface ExpenseByMember {
+  basis: string;
+  basisLabel: string;
+  grandTotal: number;
+  rows: MemberExpenseRow[];
+}
+
+/** Sections the caller may not see are ABSENT (the API omits nulls), never zero-filled. */
+export interface BusinessDashboard {
+  businessId: number;
+  businessName: string;
+  from?: string | null;
+  to?: string | null;
+  totalCustomers: number;
+  sales?: SalesFigures;
+  payments?: PaymentFigures;
+  expenses?: ExpenseFigures;
+  profit?: ProfitFigures;
+  expenseByMember?: ExpenseByMember;
+  recentSales?: RecentSale[];
+  recentExpenses?: ExpenseItem[];
+}
+
+export interface DateRange {
+  from?: string;
+  to?: string;
+}

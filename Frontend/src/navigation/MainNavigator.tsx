@@ -3,7 +3,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Icon } from '../components/common/Icon';
 import { colors } from '../constants/colors';
 import { strings } from '../constants/strings';
-import { BusinessListScreen } from '../screens/Business/BusinessListScreen';
+import { BusinessNavigator } from './BusinessNavigator';
 import { DashboardScreen } from '../screens/Dashboard/DashboardScreen';
 import { ProfileNavigator } from './ProfileNavigator';
 import type { MainTabParamList } from './types';
@@ -32,7 +32,7 @@ export function MainNavigator() {
       />
       <Tab.Screen
         name="Businesses"
-        component={BusinessListScreen}
+        component={BusinessNavigator}
         options={{ title: strings.business.title, tabBarIcon: BusinessesIcon }}
       />
       <Tab.Screen

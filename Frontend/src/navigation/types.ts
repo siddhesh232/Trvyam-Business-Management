@@ -12,9 +12,14 @@ export type ProfileStackParamList = {
   Settings: undefined;
 };
 
+export type BusinessStackParamList = {
+  BusinessList: undefined;
+  BusinessDetail: { businessId: number; name?: string };
+};
+
 export type MainTabParamList = {
   Dashboard: undefined;
-  Businesses: undefined;
+  Businesses: NavigatorScreenParams<BusinessStackParamList> | undefined;
   Profile: NavigatorScreenParams<ProfileStackParamList> | undefined;
 };
 

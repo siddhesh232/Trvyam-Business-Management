@@ -11,6 +11,7 @@ import { Spacer } from '../../components/common/Spacer';
 import { Loader } from '../../components/loaders/Loader';
 import { colors } from '../../constants/colors';
 import { strings } from '../../constants/strings';
+import { useOpenBusiness } from '../../hooks/useOpenBusiness';
 import { fetchBusinesses } from '../../store/actions/businessActions';
 import { fetchConsolidatedDashboard } from '../../store/actions/dashboardActions';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
@@ -52,6 +53,7 @@ export function DashboardScreen() {
 }
 
 function AdminDashboard({ onRefresh }: { onRefresh: () => void }) {
+  const openBusiness = useOpenBusiness();
   const data = useAppSelector(selectConsolidated);
   const status = useAppSelector(selectDashboardStatus);
   const error = useAppSelector(selectDashboardError);
@@ -94,7 +96,7 @@ function AdminDashboard({ onRefresh }: { onRefresh: () => void }) {
       ItemSeparatorComponent={ItemGap}
       ListEmptyComponent={<EmptyState message="Create your first business from the Businesses tab." />}
       renderItem={({ item }) => (
-        <Card testID={`summary-${item.businessId}`}>
+        <Card testID={`summary-${item.businessId}`} onPress={() => openBusiness(item.businessId, item.name)}>
           <AppText variant="bodyStrong">{item.name}</AppText>
           <View style={styles.rowBetween}>
             <AppText variant="caption" color="textMuted">Net sales</AppText>
@@ -115,6 +117,7 @@ function AdminDashboard({ onRefresh }: { onRefresh: () => void }) {
 }
 
 function MemberDashboard({ onRefresh }: { onRefresh: () => void }) {
+  const openBusiness = useOpenBusiness();
   const items = useAppSelector(selectBusinesses);
   const status = useAppSelector(selectBusinessStatus);
   const error = useAppSelector(selectBusinessError);
@@ -135,7 +138,7 @@ function MemberDashboard({ onRefresh }: { onRefresh: () => void }) {
       ListHeaderComponent={<AppText variant="heading" style={styles.sectionTitle}>{strings.dashboard.myBusinesses}</AppText>}
       ItemSeparatorComponent={ItemGap}
       ListEmptyComponent={<EmptyState message="You have not been assigned to a business yet. Ask the Admin to add you." />}
-      renderItem={({ item }) => <BusinessCard business={item} />}
+      renderItem={({ item }) => <BusinessCard business={item} onPress={() => openBusiness(item.id, item.name)} />}
     />
   );
 }

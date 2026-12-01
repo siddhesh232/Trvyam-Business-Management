@@ -42,3 +42,8 @@ export function getInitials(name: string): string {
   }
   return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
 }
+
+/** Quantities may have up to 3 decimals: 2 -> "2", 2.5 -> "2.5". */
+export function formatQuantity(value: number): string {
+  return String(Number(value.toFixed(3)));
+}

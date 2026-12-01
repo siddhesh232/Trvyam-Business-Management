@@ -9,3 +9,4 @@ export const selectPermissionsFor = (businessId: number) => (s: RootState) => s.
 /** UI-level check only. The API enforces the same rule on every request. */
 export const selectCan = (businessId: number, permission: PermissionKey) => (s: RootState) =>
   s.auth.user?.role === 'Admin' || s.business.permissionsByBusiness[businessId]?.permissions[permission] === true;
+export const selectBusinessDetail = (businessId: number) => (s: RootState) => s.business.details[businessId];

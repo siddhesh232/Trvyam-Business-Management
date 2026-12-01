@@ -1,0 +1,113 @@
+import React from 'react';
+import { fireEvent, waitFor } from '@testing-library/react-native';
+import { BusinessDetailScreen } from '../../src/screens/Business/BusinessDetailScreen';
+import { businessService } from '../../src/services/businessService';
+import { dashboardService } from '../../src/services/dashboardService';
+import type { BusinessDashboard, BusinessDetail } from '../../src/types/api';
+import { ApiError } from '../../src/utils/apiClient';
+import { adminUser, memberUser, renderWithStore, resetMocks, stateFor } from '../../test-utils/renderWithProviders';
+
+jest.mock('../../src/services/businessService');
+jest.mock('../../src/services/dashboardService');
+const businesses = businessService as jest.Mocked<typeof businessService>;
+const dashboards = dashboardService as jest.Mocked<typeof dashboardService>;
+
+const detail: BusinessDetail = {
+  id: 7, name: 'Shree Traders', category: 'Retail', gstNumber: '27ABCDE1234F1Z0', addressLine: '12 Market Road, Pune', isActive: true,
+  members: [
+    { userId: 2, name: 'Asha Member', username: 'asha', role: 'Member', assignedAt: '2026-11-01T00:00:00Z' },
+    { userId: 3, name: 'Ravi Staff', username: 'ravi', role: 'Employee', assignedAt: '2026-11-02T00:00:00Z' },
+  ],
+};
+
+const fullDashboard: BusinessDashboard = {
+  businessId: 7, businessName: 'Shree Traders', totalCustomers: 3,
+  sales: { grossSales: 2000, salesReturns: 500, netSales: 1500, totalSalesAmount: 2230, salesCount: 2, quantitySold: 6, outputGst: 140 },
+  payments: { amountReceived: 1480, outstandingAmount: 750, refundsDue: 590 },
+  expenses: { totalExpenses: 690, count: 2, eligibleInputGst: 90, expensesNetOfInputGst: 600 },
+  profit: { netSales: 1500, expensesNetOfInputGst: 600, otherAdjustments: 30, netProfit: 930, outputGst: 140, eligibleInputGst: 90, netGstPayable: 50, cashFlow: 790, formula: 'Net profit = Net sales - expenses + adjustments.' },
+  expenseByMember: { basis: 'PurchasedBy', basisLabel: 'Grouped by the member who PURCHASED the item', grandTotal: 690, rows: [{ userId: 2, name: 'Asha Member', totalAmount: 690, count: 2 }] },
+  recentSales: [{ id: 1, orderDate: '2026-11-23', customerName: 'Meena Patel', finalAmount: 1180 }],
+  recentExpenses: [{ id: 9, expenseDate: '2026-11-22', name: 'Stock', totalAmount: 590, purchasedByName: 'Asha Member', createdByName: 'Site Admin' }],
+};
+
+const route = { key: 'BusinessDetail', name: 'BusinessDetail', params: { businessId: 7, name: 'Shree Traders' } } as never;
+const renderScreen = (user = adminUser) => renderWithStore(<BusinessDetailScreen route={route} navigation={{} as never} />, stateFor(user));
+
+describe('BusinessDetailScreen', () => {
+  beforeEach(() => {
+    resetMocks(businesses, dashboards);
+    businesses.get.mockResolvedValue(detail);
+    businesses.myPermissions.mockResolvedValue({ businessId: 7, role: 'Admin', permissions: {} as never });
+  });
+
+  it('shows every section the API returned, with figures formatted for India', async () => {
+    dashboards.business.mockResolvedValue(fullDashboard);
+    const { findByTestId, findByText, getByTestId } = renderScreen();
+
+    expect(await findByTestId('profit-figures')).toBeTruthy();
+    expect(await findByText('₹930.00')).toBeTruthy();                // net profit
+    expect(getByTestId('sales-figures')).toBeTruthy();
+    expect(getByTestId('payment-figures')).toBeTruthy();
+    expect(getByTestId('expense-figures')).toBeTruthy();
+    expect(getByTestId('recent-sales')).toBeTruthy();
+    expect(getByTestId('recent-expenses')).toBeTruthy();
+    expect(await findByText('Grouped by the member who PURCHASED the item')).toBeTruthy();
+    expect(getByTestId('breakdown-total').props.children).toBe('₹690.00');
+    expect(await findByText('Refunds due')).toBeTruthy();            // only shown when something is actually owed back
+  });
+
+  it('shows only the sections the server returned for a restricted member (never zero-fills hidden data)', async () => {
+    const { sales } = fullDashboard;
+    dashboards.business.mockResolvedValue({ businessId: 7, businessName: 'Shree Traders', totalCustomers: 3, sales, recentSales: fullDashboard.recentSales });
+    const { findByTestId, queryByTestId } = renderScreen(memberUser);
+
+    expect(await findByTestId('sales-figures')).toBeTruthy();
+    expect(queryByTestId('profit-figures')).toBeNull();
+    expect(queryByTestId('expense-figures')).toBeNull();
+    expect(queryByTestId('payment-figures')).toBeNull();
+    expect(queryByTestId('member-breakdown')).toBeNull();
+    expect(queryByTestId('no-figures')).toBeNull();
+  });
+
+  it('explains when no financial figures are enabled for the member', async () => {
+    dashboards.business.mockResolvedValue({ businessId: 7, businessName: 'Shree Traders', totalCustomers: 0 });
+    const { findByTestId, queryByTestId } = renderScreen(memberUser);
+    expect(await findByTestId('no-figures')).toBeTruthy();
+    expect(queryByTestId('sales-figures')).toBeNull();
+  });
+
+  it('lists the business team with roles', async () => {
+    dashboards.business.mockResolvedValue(fullDashboard);
+    const { findByTestId, findAllByText, findByText } = renderScreen();
+    expect(await findByTestId('business-team')).toBeTruthy();
+    expect((await findAllByText('Asha Member')).length).toBeGreaterThanOrEqual(1);   // also appears in the member-wise breakdown
+    expect(await findByText('Employee')).toBeTruthy();
+    expect(await findByText('GSTIN 27ABCDE1234F1Z0')).toBeTruthy();
+  });
+
+  it('reloads the figures for the selected period', async () => {
+    dashboards.business.mockResolvedValue(fullDashboard);
+    const { findByTestId, getByTestId } = renderScreen();
+    await findByTestId('sales-figures');
+    expect(dashboards.business).toHaveBeenLastCalledWith(7, {});          // "All time": no filter
+
+    fireEvent.press(getByTestId('range-month'));
+    await waitFor(() => expect(dashboards.business).toHaveBeenCalledTimes(2));
+    const range = dashboards.business.mock.calls[1][1] as { from: string; to: string };
+    expect(range.from).toMatch(/^\d{4}-\d{2}-01$/);
+    expect(range.to >= range.from).toBe(true);
+  });
+
+  it('offers a retry when the dashboard cannot be loaded', async () => {
+    businesses.get.mockRejectedValue(new ApiError({ message: 'offline', isNetworkError: true }));
+    dashboards.business.mockRejectedValueOnce(new ApiError({ message: 'Cannot reach the server.', isNetworkError: true }));
+    const { findByTestId, getByText } = renderScreen();
+    expect(await findByTestId('error-state')).toBeTruthy();
+
+    businesses.get.mockResolvedValue(detail);
+    dashboards.business.mockResolvedValue(fullDashboard);
+    fireEvent.press(getByText('Try again'));
+    expect(await findByTestId('profit-figures')).toBeTruthy();
+  });
+});
