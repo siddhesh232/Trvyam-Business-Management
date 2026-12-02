@@ -218,3 +218,43 @@ export interface DateRange {
   from?: string;
   to?: string;
 }
+
+/** A full expense record from /businesses/{id}/expenses (canEdit/canDelete are computed by the server for the caller). */
+export interface Expense {
+  id: number;
+  businessId: number;
+  expenseDate: string;
+  name: string;
+  quantity: number;
+  unitPrice: number;
+  totalAmount: number;
+  inputGstAmount: number;
+  isInputGstEligible: boolean;
+  purchasedByUserId: number;
+  purchasedByName: string;
+  createdByUserId: number;
+  createdByName: string;
+  createdAt: string;
+  canEdit: boolean;
+  canDelete: boolean;
+}
+
+export interface SaveExpenseRequest {
+  expenseDate: string;
+  name: string;
+  quantity: number;
+  unitPrice: number;
+  /** Omit/null = the server decides (the caller on create, the existing purchaser on update). Only Admin may choose someone else. */
+  purchasedByUserId?: number | null;
+  inputGstAmount: number;
+  isInputGstEligible: boolean;
+}
+
+export interface ExpenseSummary {
+  businessId: number;
+  from?: string | null;
+  to?: string | null;
+  totalAmount: number;
+  count: number;
+  eligibleInputGst: number;
+}

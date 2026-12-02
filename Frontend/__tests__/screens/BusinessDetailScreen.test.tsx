@@ -110,4 +110,29 @@ describe('BusinessDetailScreen', () => {
     fireEvent.press(getByText('Try again'));
     expect(await findByTestId('profit-figures')).toBeTruthy();
   });
+
+  describe('module entry points', () => {
+    it('shows the Expenses entry to an Admin and opens the list', async () => {
+      dashboards.business.mockResolvedValue(fullDashboard);
+      const navigate = jest.fn();
+      const { findByTestId } = renderWithStore(<BusinessDetailScreen route={route} navigation={{ navigate } as never} />, stateFor(adminUser));
+      fireEvent.press(await findByTestId('open-expenses'));
+      expect(navigate).toHaveBeenCalledWith('ExpenseList', { businessId: 7, name: 'Shree Traders' });
+    });
+
+    it('hides the Expenses entry from a member without any expense permission', async () => {
+      dashboards.business.mockResolvedValue({ businessId: 7, businessName: 'Shree Traders', totalCustomers: 0 });
+      businesses.myPermissions.mockResolvedValue({ businessId: 7, role: 'Member', permissions: { ViewBusiness: true } as never });
+      const { findByTestId, queryByTestId } = renderScreen(memberUser);
+      expect(await findByTestId('no-figures')).toBeTruthy();
+      expect(queryByTestId('open-expenses')).toBeNull();
+    });
+
+    it('shows the Expenses entry to a member who may add expenses', async () => {
+      dashboards.business.mockResolvedValue({ businessId: 7, businessName: 'Shree Traders', totalCustomers: 0 });
+      businesses.myPermissions.mockResolvedValue({ businessId: 7, role: 'Member', permissions: { AddExpenses: true } as never });
+      const { findByTestId } = renderScreen(memberUser);
+      expect(await findByTestId('open-expenses')).toBeTruthy();
+    });
+  });
 });

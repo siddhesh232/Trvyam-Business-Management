@@ -13,6 +13,9 @@ export const apiEndpoints = {
   myPermissions: (id: number) => `/businesses/${id}/my-permissions`,
   dashboard: (id: number) => `/businesses/${id}/dashboard`,
   consolidatedDashboard: '/dashboard/consolidated',
+  expenses: (businessId: number) => `/businesses/${businessId}/expenses`,
+  expense: (businessId: number, id: number) => `/businesses/${businessId}/expenses/${id}`,
+  expenseSummary: (businessId: number) => `/businesses/${businessId}/expenses/summary`,
 } as const;
 
 /** Endpoints that must never trigger the automatic token-refresh retry. */

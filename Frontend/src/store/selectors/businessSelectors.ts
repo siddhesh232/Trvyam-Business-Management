@@ -10,3 +10,7 @@ export const selectPermissionsFor = (businessId: number) => (s: RootState) => s.
 export const selectCan = (businessId: number, permission: PermissionKey) => (s: RootState) =>
   s.auth.user?.role === 'Admin' || s.business.permissionsByBusiness[businessId]?.permissions[permission] === true;
 export const selectBusinessDetail = (businessId: number) => (s: RootState) => s.business.details[businessId];
+
+/** True when the caller holds at least one of the permissions (Admin always does). UI-level only. */
+export const selectCanAny = (businessId: number, permissions: readonly PermissionKey[]) => (s: RootState) =>
+  s.auth.user?.role === 'Admin' || permissions.some(p => s.business.permissionsByBusiness[businessId]?.permissions[p] === true);

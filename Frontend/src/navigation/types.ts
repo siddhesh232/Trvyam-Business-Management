@@ -15,6 +15,8 @@ export type ProfileStackParamList = {
 export type BusinessStackParamList = {
   BusinessList: undefined;
   BusinessDetail: { businessId: number; name?: string };
+  ExpenseList: { businessId: number; name?: string };
+  ExpenseForm: { businessId: number; expenseId?: number };
 };
 
 export type MainTabParamList = {

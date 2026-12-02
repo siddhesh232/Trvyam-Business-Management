@@ -8,6 +8,7 @@ import { ErrorState } from '../../components/common/ErrorState';
 import { InlineMessage } from '../../components/common/InlineMessage';
 import { ScreenContainer } from '../../components/common/ScreenContainer';
 import { SectionHeader } from '../../components/common/SectionHeader';
+import { BusinessModulesCard } from '../../components/feature-specific/BusinessModulesCard';
 import { ExpenseFiguresCard } from '../../components/feature-specific/ExpenseFiguresCard';
 import { MemberExpenseBreakdownCard } from '../../components/feature-specific/MemberExpenseBreakdownCard';
 import { PaymentFiguresCard } from '../../components/feature-specific/PaymentFiguresCard';
@@ -40,7 +41,7 @@ const presets: { key: RangePreset; label: string }[] = [
  * Business overview + permission-aware figures. The API omits any section the caller may not see, so this screen simply
  * renders what is present (it never guesses or zero-fills hidden data).
  */
-export function BusinessDetailScreen({ route }: Props) {
+export function BusinessDetailScreen({ route, navigation }: Props) {
   const { businessId } = route.params;
   const dispatch = useAppDispatch();
   const detail = useAppSelector(selectBusinessDetail(businessId));
@@ -89,6 +90,9 @@ export function BusinessDetailScreen({ route }: Props) {
           {detail.addressLine ? <AppText variant="caption" color="textMuted">{detail.addressLine}</AppText> : null}
         </Card>
       ) : null}
+
+      <SectionHeader title={strings.modules.title} />
+      <BusinessModulesCard businessId={businessId} onOpenExpenses={() => navigation.navigate('ExpenseList', { businessId, name: detail?.name })} />
 
       <SectionHeader title={strings.business.figures} />
       <View style={styles.chips}>
