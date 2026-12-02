@@ -13,6 +13,8 @@ export const apiEndpoints = {
   myPermissions: (id: number) => `/businesses/${id}/my-permissions`,
   dashboard: (id: number) => `/businesses/${id}/dashboard`,
   consolidatedDashboard: '/dashboard/consolidated',
+  businessMembers: (id: number) => `/businesses/${id}/members`,
+  memberPermissions: (businessId: number, userId: number) => `/businesses/${businessId}/members/${userId}/permissions`,
   users: '/users',
   user: (id: number) => `/users/${id}`,
   userSetPassword: (id: number) => `/users/${id}/set-password`,

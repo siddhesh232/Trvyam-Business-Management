@@ -1,0 +1,39 @@
+import type { BusinessDetail, CreateBusinessRequest, UpdateBusinessRequest } from '../types/api';
+import type { BusinessFormValues } from './validation';
+
+export const emptyBusinessForm = (): BusinessFormValues => ({ name: '', category: '', description: '', gstNumber: '', stateCode: '', addressLine: '' });
+
+export const businessToForm = (b: BusinessDetail): BusinessFormValues => ({
+  name: b.name,
+  category: b.category ?? '',
+  description: b.description ?? '',
+  gstNumber: b.gstNumber ?? '',
+  stateCode: b.stateCode ?? '',
+  addressLine: b.addressLine ?? '',
+});
+
+const orNull = (value: string) => value.trim() || null;
+
+function common(values: BusinessFormValues) {
+  return {
+    name: values.name.trim(),
+    category: orNull(values.category),
+    description: orNull(values.description),
+    gstNumber: values.gstNumber.trim().toUpperCase() || null,
+    stateCode: orNull(values.stateCode),
+    addressLine: orNull(values.addressLine),
+  };
+}
+
+export const toCreateBusinessRequest = (values: BusinessFormValues, team: { memberIds: number[]; employeeIds: number[] }): CreateBusinessRequest => ({
+  ...common(values),
+  logoUrl: null,
+  memberIds: team.memberIds,
+  employeeIds: team.employeeIds,
+});
+
+export const toUpdateBusinessRequest = (existing: BusinessDetail, values: BusinessFormValues, isActive: boolean): UpdateBusinessRequest => ({
+  ...common(values),
+  logoUrl: existing.logoUrl ?? null,
+  isActive,
+});

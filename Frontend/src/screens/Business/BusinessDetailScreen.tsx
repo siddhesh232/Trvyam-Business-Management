@@ -8,6 +8,8 @@ import { ErrorState } from '../../components/common/ErrorState';
 import { InlineMessage } from '../../components/common/InlineMessage';
 import { ScreenContainer } from '../../components/common/ScreenContainer';
 import { SectionHeader } from '../../components/common/SectionHeader';
+import { RequireAdmin } from '../../components/feature-specific/RequireAdmin';
+import { BusinessAdminCard } from '../../components/feature-specific/BusinessAdminCard';
 import { BusinessModulesCard } from '../../components/feature-specific/BusinessModulesCard';
 import { ExpenseFiguresCard } from '../../components/feature-specific/ExpenseFiguresCard';
 import { MemberExpenseBreakdownCard } from '../../components/feature-specific/MemberExpenseBreakdownCard';
@@ -93,6 +95,11 @@ export function BusinessDetailScreen({ route, navigation }: Props) {
 
       <SectionHeader title={strings.modules.title} />
       <BusinessModulesCard businessId={businessId} onOpenExpenses={() => navigation.navigate('ExpenseList', { businessId, name: detail?.name })} />
+
+      <RequireAdmin>
+        <SectionHeader title={strings.businessAdmin.administration} />
+      </RequireAdmin>
+      <BusinessAdminCard onEdit={() => navigation.navigate('BusinessForm', { businessId })} onTeam={() => navigation.navigate('BusinessTeam', { businessId })} />
 
       <SectionHeader title={strings.business.figures} />
       <View style={styles.chips}>

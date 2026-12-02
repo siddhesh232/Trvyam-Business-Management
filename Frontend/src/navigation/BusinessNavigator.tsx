@@ -3,6 +3,9 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { colors } from '../constants/colors';
 import { BusinessDetailScreen } from '../screens/Business/BusinessDetailScreen';
 import { BusinessListScreen } from '../screens/Business/BusinessListScreen';
+import { BusinessFormScreen } from '../screens/BusinessAdmin/BusinessFormScreen';
+import { BusinessTeamScreen } from '../screens/BusinessAdmin/BusinessTeamScreen';
+import { MemberPermissionsScreen } from '../screens/BusinessAdmin/MemberPermissionsScreen';
 import { ExpenseFormScreen } from '../screens/Expenses/ExpenseFormScreen';
 import { ExpenseListScreen } from '../screens/Expenses/ExpenseListScreen';
 import { strings } from '../constants/strings';
@@ -17,6 +20,9 @@ export function BusinessNavigator() {
       <Stack.Screen name="BusinessDetail" component={BusinessDetailScreen} options={({ route }) => ({ title: route.params.name ?? 'Business' })} />
       <Stack.Screen name="ExpenseList" component={ExpenseListScreen} options={{ title: strings.expenses.title }} />
       <Stack.Screen name="ExpenseForm" component={ExpenseFormScreen} options={({ route }) => ({ title: route.params.expenseId ? strings.expenses.edit : strings.expenses.add })} />
+      <Stack.Screen name="BusinessForm" component={BusinessFormScreen} options={({ route }) => ({ title: route.params.businessId ? strings.businessAdmin.edit : strings.businessAdmin.add })} />
+      <Stack.Screen name="BusinessTeam" component={BusinessTeamScreen} options={{ title: strings.businessAdmin.teamTitle }} />
+      <Stack.Screen name="MemberPermissions" component={MemberPermissionsScreen} options={{ title: strings.businessAdmin.permissionsTitle }} />
     </Stack.Navigator>
   );
 }

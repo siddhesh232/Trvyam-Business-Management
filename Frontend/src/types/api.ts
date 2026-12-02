@@ -291,3 +291,33 @@ export interface UpdateMemberRequest {
   isActive: boolean;
   businessIds: number[];
 }
+
+/** Effective flags for one member in one business, keyed like `MyPermissions` (the wire form `canViewBusiness` is converted in utils/permissions.ts). */
+export type MemberPermissions = Record<PermissionKey, boolean>;
+
+export interface CreateBusinessRequest {
+  name: string;
+  description?: string | null;
+  gstNumber?: string | null;
+  category?: string | null;
+  logoUrl?: string | null;
+  addressLine?: string | null;
+  stateCode?: string | null;
+  memberIds: number[];
+  employeeIds: number[];
+}
+/** PUT replaces every field: logoUrl is not editable in the app, so the existing value is sent back. */
+export interface UpdateBusinessRequest {
+  name: string;
+  description?: string | null;
+  gstNumber?: string | null;
+  category?: string | null;
+  logoUrl?: string | null;
+  addressLine?: string | null;
+  stateCode?: string | null;
+  isActive: boolean;
+}
+export interface SetBusinessMembersRequest {
+  memberIds: number[];
+  employeeIds: number[];
+}

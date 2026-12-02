@@ -11,6 +11,11 @@ import { Loader } from '../../components/loaders/Loader';
 import { colors } from '../../constants/colors';
 import { dimensions } from '../../constants/dimensions';
 import { strings } from '../../constants/strings';
+import { PrimaryButton } from '../../components/buttons/PrimaryButton';
+import { RequireAdmin } from '../../components/feature-specific/RequireAdmin';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { BusinessStackParamList } from '../../navigation/types';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { useOpenBusiness } from '../../hooks/useOpenBusiness';
 import { fetchBusinesses } from '../../store/actions/businessActions';
@@ -29,6 +34,7 @@ export function BusinessListScreen() {
   const [query, setQuery] = useState('');
   const debounced = useDebouncedValue(query);
   const openBusiness = useOpenBusiness();
+  const navigation = useNavigation<NativeStackNavigationProp<BusinessStackParamList>>();
 
   const load = useCallback(() => {
     dispatch(fetchBusinesses({ q: debounced.trim() || undefined }));
@@ -59,6 +65,12 @@ export function BusinessListScreen() {
         </View>
       </View>
 
+      <RequireAdmin>
+        <View style={styles.newRow}>
+          <PrimaryButton title={strings.businessAdmin.newBusiness} onPress={() => navigation.navigate('BusinessForm', {})} testID="new-business" />
+        </View>
+      </RequireAdmin>
+
       {status === 'loading' && items.length === 0 ? (
         <Loader />
       ) : status === 'failed' && items.length === 0 ? (
@@ -81,6 +93,7 @@ export function BusinessListScreen() {
 }
 
 const styles = StyleSheet.create({
+  newRow: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md },
   header: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.md },
   search: {
     flexDirection: 'row',

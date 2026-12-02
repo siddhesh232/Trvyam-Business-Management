@@ -1,4 +1,5 @@
 import type { NavigatorScreenParams } from '@react-navigation/native';
+import type { UserRole } from '../types/api';
 
 export type AuthStackParamList = {
   Login: undefined;
@@ -17,6 +18,9 @@ export type BusinessStackParamList = {
   BusinessDetail: { businessId: number; name?: string };
   ExpenseList: { businessId: number; name?: string };
   ExpenseForm: { businessId: number; expenseId?: number };
+  BusinessForm: { businessId?: number };
+  BusinessTeam: { businessId: number };
+  MemberPermissions: { businessId: number; userId: number; name?: string; role: UserRole };
 };
 
 export type MemberStackParamList = {

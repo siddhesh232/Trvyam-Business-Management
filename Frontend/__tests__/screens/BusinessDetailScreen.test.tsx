@@ -135,4 +135,25 @@ describe('BusinessDetailScreen', () => {
       expect(await findByTestId('open-expenses')).toBeTruthy();
     });
   });
+
+  describe('administration entry points', () => {
+    it('shows Admin the edit and team shortcuts and navigates', async () => {
+      dashboards.business.mockResolvedValue(fullDashboard);
+      const navigate = jest.fn();
+      const { findByTestId } = renderWithStore(<BusinessDetailScreen route={route} navigation={{ navigate } as never} />, stateFor(adminUser));
+      fireEvent.press(await findByTestId('edit-business'));
+      expect(navigate).toHaveBeenCalledWith('BusinessForm', { businessId: 7 });
+      fireEvent.press(await findByTestId('manage-team'));
+      expect(navigate).toHaveBeenCalledWith('BusinessTeam', { businessId: 7 });
+    });
+
+    it('never shows them to a member', async () => {
+      dashboards.business.mockResolvedValue({ businessId: 7, businessName: 'Shree Traders', totalCustomers: 0 });
+      businesses.myPermissions.mockResolvedValue({ businessId: 7, role: 'Member', permissions: { AddExpenses: true } as never });
+      const { findByTestId, queryByTestId } = renderScreen(memberUser);
+      await findByTestId('open-expenses');
+      expect(queryByTestId('business-admin')).toBeNull();
+      expect(queryByTestId('edit-business')).toBeNull();
+    });
+  });
 });
