@@ -100,4 +100,22 @@ describe('AppNavigator', () => {
     expect(await findByTestId('login-submit')).toBeTruthy();
     expect(queryByTestId('admin-dashboard')).toBeNull();
   });
+
+  it('shows the Members tab to the Admin only', async () => {
+    await saveRefreshToken('r1');
+    auth.refresh.mockResolvedValue(sessionFor(adminUser));
+    dashboards.consolidated.mockResolvedValue(consolidated);
+    const admin = renderWithStore(<AppNavigator />);
+    await admin.findByTestId('admin-dashboard');
+    expect(admin.getAllByText('Members').length).toBeGreaterThanOrEqual(1);
+    admin.unmount();
+
+    resetMocks(auth, businesses, dashboards);
+    await saveRefreshToken('r1');
+    auth.refresh.mockResolvedValue(sessionFor(memberUser));
+    businesses.list.mockResolvedValue({ items: [], total: 0, page: 1, pageSize: 20 });
+    const member = renderWithStore(<AppNavigator />);
+    await member.findByTestId('member-dashboard');
+    expect(member.queryAllByText('Members')).toHaveLength(0);
+  });
 });

@@ -67,3 +67,39 @@ export const expenseSchema = z.object({
   inputGstAmount: z.string().trim().regex(/^\d+(\.\d{1,2})?$/, v.money),
 });
 export type ExpenseFormValues = z.infer<typeof expenseSchema>;
+
+const mobileDigits = (value: string) => value.replace(/\D/g, '');
+
+/** Create needs username + password; edit does not (the Admin changes passwords through a separate screen). Server stays the authority. */
+export const memberSchema = (mode: 'create' | 'edit') =>
+  z
+    .object({
+      name: z.string().trim().min(1, v.required).max(120, v.nameMax120),
+      username: z.string().trim(),
+      mobile: z
+        .string()
+        .trim()
+        .refine(value => mobileDigits(value).length >= 10 && mobileDigits(value).length <= 15, v.mobile),
+      email: z.string().trim(),
+      password: z.string(),
+    })
+    .superRefine((value, ctx) => {
+      if (value.email && !z.string().email().safeParse(value.email).success) {
+        ctx.addIssue({ code: 'custom', path: ['email'], message: v.email });
+      }
+      if (mode === 'create') {
+        if (!/^[A-Za-z0-9._-]{3,60}$/.test(value.username)) {
+          ctx.addIssue({ code: 'custom', path: ['username'], message: v.username });
+        }
+        const password = passwordSchema.safeParse(value.password);
+        if (!password.success) {
+          ctx.addIssue({ code: 'custom', path: ['password'], message: password.error.issues[0].message });
+        }
+      }
+    });
+export type MemberFormValues = z.infer<ReturnType<typeof memberSchema>>;
+
+export const setMemberPasswordSchema = z
+  .object({ newPassword: passwordSchema, confirmPassword: z.string().min(1, v.required) })
+  .refine(values => values.newPassword === values.confirmPassword, { path: ['confirmPassword'], message: v.passwordMatch });
+export type SetMemberPasswordFormValues = z.infer<typeof setMemberPasswordSchema>;

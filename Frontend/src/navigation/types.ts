@@ -19,9 +19,16 @@ export type BusinessStackParamList = {
   ExpenseForm: { businessId: number; expenseId?: number };
 };
 
+export type MemberStackParamList = {
+  MemberList: undefined;
+  MemberForm: { userId?: number };
+  MemberPassword: { userId: number; name?: string };
+};
+
 export type MainTabParamList = {
   Dashboard: undefined;
   Businesses: NavigatorScreenParams<BusinessStackParamList> | undefined;
+  Members: NavigatorScreenParams<MemberStackParamList> | undefined;
   Profile: NavigatorScreenParams<ProfileStackParamList> | undefined;
 };
 

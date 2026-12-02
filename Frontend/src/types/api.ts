@@ -258,3 +258,36 @@ export interface ExpenseSummary {
   count: number;
   eligibleInputGst: number;
 }
+
+/** A team member as returned by /users (Admin only). */
+export interface Member {
+  id: number;
+  name: string;
+  username: string;
+  role: UserRole;
+  mobile: string;
+  email?: string | null;
+  dateOfBirth?: string | null;
+  avatarUrl?: string | null;
+  isActive: boolean;
+  businessIds: number[];
+}
+export interface CreateMemberRequest {
+  role: 'Member' | 'Employee';
+  name: string;
+  username: string;
+  mobile: string;
+  email?: string | null;
+  password: string;
+  businessIds: number[];
+}
+/** PUT replaces every field: unchanged values (dateOfBirth, avatarUrl) must be sent back or they are cleared. */
+export interface UpdateMemberRequest {
+  name: string;
+  mobile: string;
+  email?: string | null;
+  dateOfBirth?: string | null;
+  avatarUrl?: string | null;
+  isActive: boolean;
+  businessIds: number[];
+}
