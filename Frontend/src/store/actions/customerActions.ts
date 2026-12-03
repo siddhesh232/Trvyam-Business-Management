@@ -29,3 +29,20 @@ export const updateCustomer = createAsyncThunk<{ businessId: number; customer: C
     return rejectWithValue(serializeError(error));
   }
 });
+
+/** Admin only: the whole customer database. */
+export const fetchAllCustomers = createAsyncThunk<PagedResult<Customer>, CustomerListParams | undefined, Config>('customer/fetchAll', async (params, { rejectWithValue }) => {
+  try {
+    return await customerService.listAll(params ?? {});
+  } catch (error) {
+    return rejectWithValue(serializeError(error));
+  }
+});
+
+export const updateAnyCustomer = createAsyncThunk<Customer, { id: number; body: UpdateCustomerRequest }, Config>('customer/updateAny', async ({ id, body }, { rejectWithValue }) => {
+  try {
+    return await customerService.updateAny(id, body);
+  } catch (error) {
+    return rejectWithValue(serializeError(error));
+  }
+});

@@ -68,6 +68,7 @@ export function BusinessListScreen() {
       <RequireAdmin>
         <View style={styles.newRow}>
           <PrimaryButton title={strings.businessAdmin.newBusiness} onPress={() => navigation.navigate('BusinessForm', {})} testID="new-business" />
+          <PrimaryButton title={strings.customers.allButton} variant="secondary" onPress={() => navigation.navigate('AllCustomers')} testID="all-customers" />
         </View>
       </RequireAdmin>
 

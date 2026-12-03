@@ -118,6 +118,11 @@ export const strings = {
   modules: { title: 'Manage', expenses: 'Expenses', expensesHint: 'Record and review purchases', catalog: 'Products', catalogHint: 'Items you can sell here, with prices', customers: 'Customers', customersHint: 'Find, add and update customers' },
   customers: {
     title: 'Customers',
+    allTitle: 'All customers',
+    allButton: 'All customers',
+    adminOnly: 'Only the Admin can see every customer.',
+    inBusinesses: 'In',
+    noBusinessTag: 'Not linked to any business',
     searchPlaceholder: 'Search by name or mobile',
     add: 'Add customer',
     edit: 'Edit customer',

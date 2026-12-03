@@ -25,7 +25,7 @@ const perms = (...granted: PermissionKey[]): MyPermissions => ({ businessId: 7, 
 const memberState = (granted: PermissionKey[], items: Customer[] = []) => ({
   ...stateFor(memberUser),
   business: { ...initialBusinessState, permissionsByBusiness: { 7: perms(...granted) } },
-  customer: { byBusiness: items.length ? { 7: { items, total: items.length, page: 1, status: 'succeeded' as const, error: null } } : initialCustomerState.byBusiness },
+  customer: { ...initialCustomerState, byBusiness: items.length ? { 7: { items, total: items.length, page: 1, status: 'succeeded' as const, error: null } } : initialCustomerState.byBusiness },
 });
 const settle = () => act(async () => {});
 const fill = (utils: ReturnType<typeof renderWithStore>, values: Record<string, string>) => Object.entries(values).forEach(([n, t]) => fireEvent.changeText(utils.getByTestId(`input-${n}`), t));
@@ -146,7 +146,7 @@ describe('CustomerFormScreen', () => {
   it('edits an existing customer: the mobile is fixed and only details are sent', async () => {
     customers.update.mockResolvedValue({ ...ravi, name: 'Ravi K' });
     const goBack = jest.fn();
-    const state = { ...stateFor(adminUser), customer: { byBusiness: { 7: { items: [ravi], total: 1, page: 1, status: 'succeeded' as const, error: null } } } };
+    const state = { ...stateFor(adminUser), customer: { ...initialCustomerState, byBusiness: { 7: { items: [ravi], total: 1, page: 1, status: 'succeeded' as const, error: null } } } };
     const utils = renderWithStore(<CustomerFormScreen {...formProps({ customerId: 5 }, goBack)} />, state);
     await settle();
     expect(utils.queryByTestId('input-mobile')).toBeNull();

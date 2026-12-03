@@ -23,10 +23,18 @@ describe('BusinessListScreen', () => {
     expect(mockNavigate).toHaveBeenCalledWith('BusinessForm', {});
   });
 
+  it('lets the Admin open the all-customers list', async () => {
+    const { findByTestId } = renderWithStore(<BusinessListScreen />, stateFor(adminUser));
+    await findByTestId('business-7');
+    fireEvent.press(await findByTestId('all-customers'));
+    expect(mockNavigate).toHaveBeenCalledWith('AllCustomers');
+  });
+
   it('does not offer it to a member', async () => {
     const { findByTestId, queryByTestId } = renderWithStore(<BusinessListScreen />, stateFor(memberUser));
     await findByTestId('business-7');
     expect(queryByTestId('new-business')).toBeNull();
+    expect(queryByTestId('all-customers')).toBeNull();
   });
 
   it('opens a business when tapped', async () => {
