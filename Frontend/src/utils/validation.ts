@@ -137,3 +137,26 @@ export const businessSchema = z.object({
   addressLine: z.string().trim().max(400, v.max400),
 });
 export type BusinessFormValues = z.infer<typeof businessSchema>;
+
+/**
+ * Add (mobile + optional name; the server needs the name only for a brand-new mobile) and edit (name required, mobile fixed)
+ * share one schema. GSTIN is shape-checked only; the server validates the check digit and stays the authority.
+ */
+export const customerSchema = (mode: 'add' | 'edit') =>
+  z
+    .object({
+      mobile: z.string().trim(),
+      name: z.string().trim().max(150, v.max150),
+      address: z.string().trim().max(400, v.max400),
+      gstin: z.string().trim().refine(value => value === '' || GSTIN_FORMAT.test(value.toUpperCase()), v.gstin),
+      stateCode: z.string().trim().regex(/^([0-9]{2})?$/, v.stateCode),
+    })
+    .superRefine((value, ctx) => {
+      if (mode === 'add' && (mobileDigits(value.mobile).length < 10 || mobileDigits(value.mobile).length > 15)) {
+        ctx.addIssue({ code: 'custom', path: ['mobile'], message: v.mobile });
+      }
+      if (mode === 'edit' && value.name === '') {
+        ctx.addIssue({ code: 'custom', path: ['name'], message: v.required });
+      }
+    });
+export type CustomerFormValues = z.infer<ReturnType<typeof customerSchema>>;

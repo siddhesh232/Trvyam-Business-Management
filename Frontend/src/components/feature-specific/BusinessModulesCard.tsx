@@ -11,19 +11,24 @@ import { AppText } from '../common/AppText';
 import { Icon } from '../common/Icon';
 
 /** Anyone holding one of these can open the expense list (mirrors the server rule in ExpenseService.ListAsync). */
+/** Anyone holding one of these can open the customer screen (list needs View, the add flow needs Add). */
+export const CUSTOMER_ENTRY_PERMISSIONS: readonly PermissionKey[] = ['ViewCustomers', 'AddCustomers'];
+
 export const EXPENSE_ENTRY_PERMISSIONS: readonly PermissionKey[] = ['ViewExpenseTotal', 'ViewMemberWiseExpenses', 'AddExpenses'];
 
 interface BusinessModulesCardProps {
   businessId: number;
   onOpenExpenses: () => void;
   onOpenCatalog?: () => void;
+  onOpenCustomers?: () => void;
 }
 
 /** Entry points to the business modules. Rows appear only for what the caller may use (the API still enforces it). */
-export function BusinessModulesCard({ businessId, onOpenExpenses, onOpenCatalog }: BusinessModulesCardProps) {
+export function BusinessModulesCard({ businessId, onOpenExpenses, onOpenCatalog, onOpenCustomers }: BusinessModulesCardProps) {
   const canExpenses = useAppSelector(selectCanAny(businessId, EXPENSE_ENTRY_PERMISSIONS));
   const canCatalog = useAppSelector(selectCanAny(businessId, ['ViewProducts']));
-  if (!canExpenses && !(canCatalog && onOpenCatalog)) {
+  const canCustomers = useAppSelector(selectCanAny(businessId, CUSTOMER_ENTRY_PERMISSIONS));
+  if (!canExpenses && !(canCatalog && onOpenCatalog) && !(canCustomers && onOpenCustomers)) {
     return null;
   }
   return (
@@ -45,6 +50,17 @@ export function BusinessModulesCard({ businessId, onOpenExpenses, onOpenCatalog 
             <AppText variant="bodyStrong">{strings.modules.catalog}</AppText>
             <AppText variant="caption" color="textMuted">
               {strings.modules.catalogHint}
+            </AppText>
+          </View>
+          <Icon name="chevronRight" size={20} color={colors.textMuted} />
+        </Pressable>
+      ) : null}
+      {canCustomers && onOpenCustomers ? (
+        <Pressable testID="open-customers" accessibilityRole="button" accessibilityLabel={strings.modules.customers} onPress={onOpenCustomers} style={styles.row}>
+          <View style={styles.text}>
+            <AppText variant="bodyStrong">{strings.modules.customers}</AppText>
+            <AppText variant="caption" color="textMuted">
+              {strings.modules.customersHint}
             </AppText>
           </View>
           <Icon name="chevronRight" size={20} color={colors.textMuted} />

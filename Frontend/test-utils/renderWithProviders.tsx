@@ -6,6 +6,7 @@ import { createAppStore } from '../src/store/store';
 import type { RootState } from '../src/store/reducers';
 import { initialAuthState } from '../src/store/reducers/authReducer';
 import { initialBusinessState } from '../src/store/reducers/businessReducer';
+import { initialCustomerState } from '../src/store/reducers/customerReducer';
 import { initialDashboardState } from '../src/store/reducers/dashboardReducer';
 import { initialExpenseState } from '../src/store/reducers/expenseReducer';
 import { initialMemberState } from '../src/store/reducers/memberReducer';
@@ -19,6 +20,7 @@ export function stateFor(user: UserDto | null, overrides: Partial<RootState> = {
   return {
     auth: { ...initialAuthState, status: user ? 'authenticated' : 'unauthenticated', user, accessToken: user ? 'access-token' : null },
     business: initialBusinessState,
+    customer: initialCustomerState,
     dashboard: initialDashboardState,
     expense: initialExpenseState,
     member: initialMemberState,

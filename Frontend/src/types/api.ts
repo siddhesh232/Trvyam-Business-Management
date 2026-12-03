@@ -365,3 +365,37 @@ export interface SaveProductRequest {
   isActive: boolean;
   businessIds: number[];
 }
+
+/** A customer of the shared (global) database. `businessIds` lists only the tags the caller may see. */
+export interface Customer {
+  id: number;
+  mobile: string;
+  name: string;
+  address?: string | null;
+  stateCode?: string | null;
+  gstin?: string | null;
+  createdAt: string;
+  businessIds: number[];
+}
+
+/** Find-or-create by mobile number, then tag the business. Name is needed only when the mobile is new. */
+export interface ResolveCustomerRequest {
+  mobile: string;
+  name: string | null;
+  address: string | null;
+  stateCode: string | null;
+  gstin: string | null;
+}
+
+export interface ResolveCustomerResponse {
+  customer: Customer;
+  created: boolean;
+  newlyLinked: boolean;
+}
+
+export interface UpdateCustomerRequest {
+  name: string;
+  address: string | null;
+  stateCode: string | null;
+  gstin: string | null;
+}
