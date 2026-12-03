@@ -1,0 +1,72 @@
+# Session log: Trvyam Management mobile app (Phase 11 continuation)
+
+Date: 3 Dec 2026. Repo: `siddhesh232/Trvyam-Business-Management` (branch `main`).
+Scope: React Native app in `Frontend/`. Backend was not changed in this session.
+
+## Summary
+
+Four feature slices were added on top of `b290361` (green, 180 tests), plus one bug fix. Every slice was verified locally (typecheck, eslint with 0 warnings, Jest, Android and iOS JS bundles) and then by the Mobile CI workflow (Jest job + Android release build).
+
+| # | Commit | Slice | Jest tests | Mobile CI |
+|---|--------|-------|-----------:|-----------|
+| 0 | `b290361` | Baseline at start of session (Admin business management) | 180 | green (from earlier handoff) |
+| 1 | `54daa96` | Products module | 205 | green, run 47022549631 |
+| 2 | `3d1b280` | Customers module (business-scoped) | 229 | green, run 47089545174 |
+| 3 | `a0e2c3d` | Admin all-customers list + edit | 237 | green, run 47091926949 |
+| 4 | `31b2126` | Expense member-wise screen + stale-totals fix | 244 | green, run 47093582820 |
+
+Docs-only commits (`d7a79f0`, `94aacf2`, and the one that adds this file) only touch `PROGRESS.md`, `Frontend/README.md` and `Documentation/Setup/`.
+
+## What was built
+
+### 1. Products (Admin catalogue + member catalogue)
+- Admin-only **Products tab**: list with debounced search and paging (cost price shown to Admin only), create/edit form (name, SKU, category, description, selling and cost price, GST rate, HSN, unit, active switch), business mapping via chips, confirm-before-delete.
+- Edits send the full record (the API's PUT replaces every field), including `businessIds`, which replaces the mapping.
+- Duplicate SKU (409) shows the server message under the SKU field.
+- **Read-only business catalogue** for members with `ViewProducts` (row "Products" on the business screen): active, mapped products, selling price + GST/HSN only. The request is made only when the permission is held; the cost price is never requested.
+- Store: `product` slice (admin `items`, `catalogByBusiness[id]`); saving or deleting clears the catalogue cache; everything resets on sign-out and session expiry.
+
+### 2. Customers (business-scoped)
+- Row "Customers" on the business screen for members with `ViewCustomers` or `AddCustomers`.
+- List with search and paging (needs `ViewCustomers`). An add-only member sees only the Add button and no list request is made. Rows open the editor only with `EditCustomers`.
+- **Add** uses find-or-create by mobile (`POST .../customers/resolve`), so the same mobile never creates a duplicate. The screen says whether the customer was new, an existing one linked to this business, or already in it. The name is required by the server only for a new mobile; its message is shown under the Name field.
+- **Edit**: name, address, GSTIN, state code. The mobile is fixed. The record is shared, so every loaded business list is refreshed after an edit.
+
+### 3. Admin all-customers list
+- Button "All customers" on the Businesses list (Admin only) opens the whole shared customer database (`GET /customers`) with each customer's business tags shown by name, search and paging.
+- Tap a customer to edit any customer's details (`PUT /customers/{id}`). Admin cannot add from here, because adding needs a business.
+- Store: `customer.all`, kept in sync with the per-business lists after an edit.
+
+### 4. Expense member-wise screen
+- Button "View member-wise totals" on the expense list, shown only with `ViewMemberWiseExpenses`. The screen has a **Purchased by / Entered by** switch, per-member totals and record counts, and the grand total with the server's basis label.
+- The request is made only with the permission. A result for the other basis is never shown under the wrong tab.
+- Note: the business dashboard already showed a member-wise card from the dashboard payload. The new screen adds the basis switch and counts. The two share one `ExpenseByMember` type.
+
+## Bug fixed
+`saveExpense.fulfilled` returned early when no expense list was loaded for that business, which skipped dropping the cached total (and the new member-wise cache). It now invalidates both first. Covered by a test.
+
+## Verification and its limits
+- Local gate per slice: `tsc --noEmit`, `eslint --max-warnings 0`, full Jest, `react-native bundle` for Android and iOS.
+- CI (GitHub Actions "Mobile CI"): job 1 = typecheck, lint, tests, both bundles; job 2 = Android release APK build.
+- **Not verified:** no screen has been run on a device or emulator, so layout, keyboard behaviour and real navigation are untested. iOS native code is not built by CI (needs a Mac). The money display uses the server's figures; the client never computes totals.
+
+## Test-writing notes (for the next developer)
+- Screens that dispatch `fetchPermissions` need `businessService.myPermissions` stubbed, even for the Admin, or the reducer crashes on an `undefined` payload.
+- Mock `useFocusEffect` with `useEffect` (see existing screen tests).
+- State shapes for tests come from `test-utils/renderWithProviders.tsx` (`stateFor`); new slices must be added there.
+
+## Known gaps / not done
+- No date-range filter on the member-wise screen or the expense total (the API supports `from`/`to`).
+- No date picker component yet (forms use text fields).
+- Admin cannot create a customer from the global list.
+- Open questions from the handoff are unchanged (bundle ID `com.trvyam.management`, QuestPDF licence eligibility).
+
+## Next steps (suggested order)
+1. Sales: list, create with item picker (totals come from the server response), detail.
+2. Payments: history, record, reverse with reason.
+3. Invoices: view, PDF download/share, cancel. Returns (Admin).
+4. Reports, Adjustments, Audit log (Admin).
+5. Profile polish (Admin profile edit via `PUT /me`).
+
+## Security note
+A GitHub personal access token was pasted into the chat to allow pushes. It was used per command only (never written to a file or git config). **Revoke it** in GitHub settings once you are done, and create a fresh short-lived one for the next session.
