@@ -16,25 +16,40 @@ export const EXPENSE_ENTRY_PERMISSIONS: readonly PermissionKey[] = ['ViewExpense
 interface BusinessModulesCardProps {
   businessId: number;
   onOpenExpenses: () => void;
+  onOpenCatalog?: () => void;
 }
 
 /** Entry points to the business modules. Rows appear only for what the caller may use (the API still enforces it). */
-export function BusinessModulesCard({ businessId, onOpenExpenses }: BusinessModulesCardProps) {
+export function BusinessModulesCard({ businessId, onOpenExpenses, onOpenCatalog }: BusinessModulesCardProps) {
   const canExpenses = useAppSelector(selectCanAny(businessId, EXPENSE_ENTRY_PERMISSIONS));
-  if (!canExpenses) {
+  const canCatalog = useAppSelector(selectCanAny(businessId, ['ViewProducts']));
+  if (!canExpenses && !(canCatalog && onOpenCatalog)) {
     return null;
   }
   return (
     <Card testID="business-modules">
-      <Pressable testID="open-expenses" accessibilityRole="button" accessibilityLabel={strings.modules.expenses} onPress={onOpenExpenses} style={styles.row}>
-        <View style={styles.text}>
-          <AppText variant="bodyStrong">{strings.modules.expenses}</AppText>
-          <AppText variant="caption" color="textMuted">
-            {strings.modules.expensesHint}
-          </AppText>
-        </View>
-        <Icon name="chevronRight" size={20} color={colors.textMuted} />
-      </Pressable>
+      {canExpenses ? (
+        <Pressable testID="open-expenses" accessibilityRole="button" accessibilityLabel={strings.modules.expenses} onPress={onOpenExpenses} style={styles.row}>
+          <View style={styles.text}>
+            <AppText variant="bodyStrong">{strings.modules.expenses}</AppText>
+            <AppText variant="caption" color="textMuted">
+              {strings.modules.expensesHint}
+            </AppText>
+          </View>
+          <Icon name="chevronRight" size={20} color={colors.textMuted} />
+        </Pressable>
+      ) : null}
+      {canCatalog && onOpenCatalog ? (
+        <Pressable testID="open-catalog" accessibilityRole="button" accessibilityLabel={strings.modules.catalog} onPress={onOpenCatalog} style={styles.row}>
+          <View style={styles.text}>
+            <AppText variant="bodyStrong">{strings.modules.catalog}</AppText>
+            <AppText variant="caption" color="textMuted">
+              {strings.modules.catalogHint}
+            </AppText>
+          </View>
+          <Icon name="chevronRight" size={20} color={colors.textMuted} />
+        </Pressable>
+      ) : null}
     </Card>
   );
 }

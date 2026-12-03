@@ -21,6 +21,10 @@ export const apiEndpoints = {
   expenses: (businessId: number) => `/businesses/${businessId}/expenses`,
   expense: (businessId: number, id: number) => `/businesses/${businessId}/expenses/${id}`,
   expenseSummary: (businessId: number) => `/businesses/${businessId}/expenses/summary`,
+  products: '/products',
+  product: (id: number) => `/products/${id}`,
+  productBusinesses: (id: number) => `/products/${id}/businesses`,
+  businessProducts: (businessId: number) => `/businesses/${businessId}/products`,
 } as const;
 
 /** Endpoints that must never trigger the automatic token-refresh retry. */

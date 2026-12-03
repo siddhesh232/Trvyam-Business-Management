@@ -18,6 +18,7 @@ export type BusinessStackParamList = {
   BusinessDetail: { businessId: number; name?: string };
   ExpenseList: { businessId: number; name?: string };
   ExpenseForm: { businessId: number; expenseId?: number };
+  BusinessCatalog: { businessId: number; name?: string };
   BusinessForm: { businessId?: number };
   BusinessTeam: { businessId: number };
   MemberPermissions: { businessId: number; userId: number; name?: string; role: UserRole };
@@ -29,10 +30,16 @@ export type MemberStackParamList = {
   MemberPassword: { userId: number; name?: string };
 };
 
+export type ProductStackParamList = {
+  ProductList: undefined;
+  ProductForm: { productId?: number };
+};
+
 export type MainTabParamList = {
   Dashboard: undefined;
   Businesses: NavigatorScreenParams<BusinessStackParamList> | undefined;
   Members: NavigatorScreenParams<MemberStackParamList> | undefined;
+  Products: NavigatorScreenParams<ProductStackParamList> | undefined;
   Profile: NavigatorScreenParams<ProfileStackParamList> | undefined;
 };
 

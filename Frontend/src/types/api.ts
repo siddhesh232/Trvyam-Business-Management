@@ -321,3 +321,47 @@ export interface SetBusinessMembersRequest {
   memberIds: number[];
   employeeIds: number[];
 }
+
+/** Full catalogue record. Admin only: it carries the cost (purchase) price and the business mapping. */
+export interface Product {
+  id: number;
+  name: string;
+  description?: string | null;
+  sku: string;
+  category?: string | null;
+  sellingPrice: number;
+  purchasePrice: number;
+  gstRate: number;
+  hsnCode?: string | null;
+  unit: string;
+  isActive: boolean;
+  businessIds: number[];
+}
+
+/** What a member sees for a business: no cost price, no mapping. */
+export interface CatalogProduct {
+  id: number;
+  name: string;
+  description?: string | null;
+  sku: string;
+  category?: string | null;
+  sellingPrice: number;
+  gstRate: number;
+  hsnCode?: string | null;
+  unit: string;
+}
+
+/** PUT replaces every field, so edits send the full record. `businessIds` replaces the mapping when present. */
+export interface SaveProductRequest {
+  name: string;
+  description: string | null;
+  sku: string;
+  category: string | null;
+  sellingPrice: number;
+  purchasePrice: number;
+  gstRate: number;
+  hsnCode: string | null;
+  unit: string;
+  isActive: boolean;
+  businessIds: number[];
+}

@@ -94,7 +94,7 @@ export function BusinessDetailScreen({ route, navigation }: Props) {
       ) : null}
 
       <SectionHeader title={strings.modules.title} />
-      <BusinessModulesCard businessId={businessId} onOpenExpenses={() => navigation.navigate('ExpenseList', { businessId, name: detail?.name })} />
+      <BusinessModulesCard businessId={businessId} onOpenExpenses={() => navigation.navigate('ExpenseList', { businessId, name: detail?.name })} onOpenCatalog={() => navigation.navigate('BusinessCatalog', { businessId, name: detail?.name })} />
 
       <RequireAdmin>
         <SectionHeader title={strings.businessAdmin.administration} />

@@ -6,6 +6,7 @@ import { strings } from '../constants/strings';
 import { BusinessNavigator } from './BusinessNavigator';
 import { DashboardScreen } from '../screens/Dashboard/DashboardScreen';
 import { MemberNavigator } from './MemberNavigator';
+import { ProductNavigator } from './ProductNavigator';
 import { ProfileNavigator } from './ProfileNavigator';
 import { useAppSelector } from '../store/hooks';
 import { selectIsAdmin } from '../store/selectors/authSelectors';
@@ -17,6 +18,7 @@ type TabIconProps = { color: string; size: number };
 const DashboardIcon = ({ color, size }: TabIconProps) => <Icon name="home" color={color} size={size} />;
 const BusinessesIcon = ({ color, size }: TabIconProps) => <Icon name="building" color={color} size={size} />;
 const MembersIcon = ({ color, size }: TabIconProps) => <Icon name="users" color={color} size={size} />;
+const ProductsIcon = ({ color, size }: TabIconProps) => <Icon name="package" color={color} size={size} />;
 const ProfileIcon = ({ color, size }: TabIconProps) => <Icon name="user" color={color} size={size} />;
 
 export function MainNavigator() {
@@ -41,6 +43,7 @@ export function MainNavigator() {
         options={{ title: strings.business.title, tabBarIcon: BusinessesIcon }}
       />
       {isAdmin ? <Tab.Screen name="Members" component={MemberNavigator} options={{ title: strings.members.title, tabBarIcon: MembersIcon }} /> : null}
+      {isAdmin ? <Tab.Screen name="Products" component={ProductNavigator} options={{ title: strings.products.title, tabBarIcon: ProductsIcon }} /> : null}
       <Tab.Screen
         name="Profile"
         component={ProfileNavigator}

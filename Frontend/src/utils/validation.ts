@@ -68,6 +68,24 @@ export const expenseSchema = z.object({
 });
 export type ExpenseFormValues = z.infer<typeof expenseSchema>;
 
+/** Strings as typed; converted to numbers in `productForm.ts`. The server (FluentValidation) stays the authority. */
+export const productSchema = z.object({
+  name: z.string().trim().min(1, v.required).max(150, v.max150),
+  sku: z.string().trim().min(1, v.required).max(50, v.sku),
+  category: z.string().trim().max(80, v.max80),
+  description: z.string().trim().max(1000, v.max1000),
+  sellingPrice: z.string().trim().regex(/^\d+(\.\d{1,2})?$/, v.money),
+  purchasePrice: z.string().trim().regex(/^\d+(\.\d{1,2})?$/, v.money),
+  gstRate: z
+    .string()
+    .trim()
+    .regex(/^\d+(\.\d{1,2})?$/, v.gstRate)
+    .refine(value => Number(value) <= 100, v.gstRate),
+  hsnCode: z.string().trim().refine(value => value === '' || /^[0-9]{4,8}$/.test(value), v.hsn),
+  unit: z.string().trim().min(1, v.required).max(20, v.max20),
+});
+export type ProductFormValues = z.infer<typeof productSchema>;
+
 const mobileDigits = (value: string) => value.replace(/\D/g, '');
 
 /** Create needs username + password; edit does not (the Admin changes passwords through a separate screen). Server stays the authority. */
