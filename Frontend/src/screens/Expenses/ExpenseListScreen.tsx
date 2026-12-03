@@ -104,6 +104,10 @@ export function ExpenseListScreen({ route, navigation }: Props) {
           </AppText>
         </Card>
       ) : null}
+      <PermissionGate businessId={businessId} permission="ViewMemberWiseExpenses">
+        <PrimaryButton title={strings.expenses.memberWiseOpen} variant="secondary" onPress={() => navigation.navigate('ExpenseByMember', { businessId })} testID="open-member-wise" />
+        <Spacer size="md" />
+      </PermissionGate>
       <PermissionGate businessId={businessId} permission="AddExpenses">
         <PrimaryButton title={strings.expenses.add} onPress={() => navigation.navigate('ExpenseForm', { businessId })} testID="add-expense" />
         <Spacer size="md" />

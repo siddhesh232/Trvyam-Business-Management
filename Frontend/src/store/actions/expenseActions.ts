@@ -1,6 +1,6 @@
 import { createAsyncThunk } from '@reduxjs/toolkit';
 import { expenseService, ExpenseListParams } from '../../services/expenseService';
-import type { Expense, ExpenseSummary, PagedResult, SaveExpenseRequest } from '../../types/api';
+import type { Expense, ExpenseBasis, ExpenseByMember, ExpenseSummary, PagedResult, SaveExpenseRequest } from '../../types/api';
 import type { SerializedError } from '../types';
 import { serializeError } from './serializeError';
 
@@ -50,3 +50,11 @@ export const deleteExpense = createAsyncThunk<{ businessId: number; id: number }
     }
   },
 );
+
+export const fetchExpensesByMember = createAsyncThunk<ExpenseByMember, { businessId: number; basis?: ExpenseBasis }, Config>('expense/fetchByMember', async ({ businessId, basis }, { rejectWithValue }) => {
+  try {
+    return await expenseService.byMember(businessId, { basis });
+  } catch (error) {
+    return rejectWithValue(serializeError(error));
+  }
+});

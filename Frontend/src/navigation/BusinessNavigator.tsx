@@ -10,6 +10,7 @@ import { AdminCustomerFormScreen } from '../screens/Customers/AdminCustomerFormS
 import { AllCustomersScreen } from '../screens/Customers/AllCustomersScreen';
 import { CustomerFormScreen } from '../screens/Customers/CustomerFormScreen';
 import { CustomerListScreen } from '../screens/Customers/CustomerListScreen';
+import { ExpenseByMemberScreen } from '../screens/Expenses/ExpenseByMemberScreen';
 import { ExpenseFormScreen } from '../screens/Expenses/ExpenseFormScreen';
 import { ExpenseListScreen } from '../screens/Expenses/ExpenseListScreen';
 import { BusinessCatalogScreen } from '../screens/Products/BusinessCatalogScreen';
@@ -24,6 +25,7 @@ export function BusinessNavigator() {
       <Stack.Screen name="BusinessList" component={BusinessListScreen} options={{ headerShown: false }} />
       <Stack.Screen name="BusinessDetail" component={BusinessDetailScreen} options={({ route }) => ({ title: route.params.name ?? 'Business' })} />
       <Stack.Screen name="ExpenseList" component={ExpenseListScreen} options={{ title: strings.expenses.title }} />
+      <Stack.Screen name="ExpenseByMember" component={ExpenseByMemberScreen} options={{ title: strings.expenses.memberWise }} />
       <Stack.Screen name="ExpenseForm" component={ExpenseFormScreen} options={({ route }) => ({ title: route.params.expenseId ? strings.expenses.edit : strings.expenses.add })} />
       <Stack.Screen name="BusinessCatalog" component={BusinessCatalogScreen} options={{ title: strings.products.catalogTitle }} />
       <Stack.Screen name="AllCustomers" component={AllCustomersScreen} options={{ title: strings.customers.allTitle }} />

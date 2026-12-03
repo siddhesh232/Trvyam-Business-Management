@@ -191,9 +191,14 @@ export interface MemberExpenseRow {
   count: number;
 }
 
+/** Member-wise totals (dashboard section and `/expenses/by-member`). Per-member data exists only for callers with ViewMemberWiseExpenses. */
 export interface ExpenseByMember {
+  businessId?: number;
+  /** `PurchasedBy` or `CreatedBy`. */
   basis: string;
   basisLabel: string;
+  from?: string | null;
+  to?: string | null;
   grandTotal: number;
   rows: MemberExpenseRow[];
 }
@@ -258,6 +263,8 @@ export interface ExpenseSummary {
   count: number;
   eligibleInputGst: number;
 }
+
+export type ExpenseBasis = 'PurchasedBy' | 'CreatedBy';
 
 /** A team member as returned by /users (Admin only). */
 export interface Member {

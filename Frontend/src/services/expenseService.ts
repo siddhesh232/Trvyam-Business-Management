@@ -1,5 +1,5 @@
 import { apiEndpoints } from '../constants/apiEndpoints';
-import type { Expense, ExpenseSummary, PagedResult, SaveExpenseRequest } from '../types/api';
+import type { Expense, ExpenseBasis, ExpenseByMember, ExpenseSummary, PagedResult, SaveExpenseRequest } from '../types/api';
 import { apiClient } from '../utils/apiClient';
 import { compactParams } from '../utils/helpers';
 
@@ -26,5 +26,9 @@ export const expenseService = {
   },
   async summary(businessId: number, range: { from?: string; to?: string } = {}): Promise<ExpenseSummary> {
     return (await apiClient.get<ExpenseSummary>(apiEndpoints.expenseSummary(businessId), { params: compactParams({ ...range }) })).data;
+  },
+  /** Totals per member. `basis` picks who the amount is grouped by: the purchaser or the person who entered the record. */
+  async byMember(businessId: number, params: { basis?: ExpenseBasis; from?: string; to?: string } = {}): Promise<ExpenseByMember> {
+    return (await apiClient.get<ExpenseByMember>(apiEndpoints.expensesByMember(businessId), { params: compactParams({ ...params }) })).data;
   },
 };

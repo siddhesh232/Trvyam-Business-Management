@@ -1,7 +1,7 @@
 import { createSlice } from '@reduxjs/toolkit';
-import type { Expense, ExpenseSummary } from '../../types/api';
+import type { Expense, ExpenseByMember, ExpenseSummary } from '../../types/api';
 import { changePassword, logout } from '../actions/authActions';
-import { deleteExpense, fetchExpenses, fetchExpenseSummary, saveExpense } from '../actions/expenseActions';
+import { deleteExpense, fetchExpenses, fetchExpensesByMember, fetchExpenseSummary, saveExpense } from '../actions/expenseActions';
 import type { SerializedError } from '../types';
 import { sessionExpired } from './authReducer';
 
@@ -16,9 +16,11 @@ export interface ExpenseListEntry {
 export interface ExpenseState {
   byBusiness: Record<number, ExpenseListEntry>;
   summaryByBusiness: Record<number, ExpenseSummary>;
+  /** Member-wise totals, keyed by business. Only present for callers who may see them. */
+  byMemberByBusiness: Record<number, ExpenseByMember>;
 }
 
-export const initialExpenseState: ExpenseState = { byBusiness: {}, summaryByBusiness: {} };
+export const initialExpenseState: ExpenseState = { byBusiness: {}, summaryByBusiness: {}, byMemberByBusiness: {} };
 
 const emptyEntry = (): ExpenseListEntry => ({ items: [], total: 0, page: 0, status: 'loading', error: null });
 
@@ -54,6 +56,9 @@ const expenseSlice = createSlice({
       })
       .addCase(saveExpense.fulfilled, (state, action) => {
         const saved = action.payload;
+        // Totals changed: drop them even when no list is loaded, so the next view refetches instead of showing stale figures.
+        delete state.summaryByBusiness[saved.businessId];
+        delete state.byMemberByBusiness[saved.businessId];
         const entry = state.byBusiness[saved.businessId];
         if (!entry) {
           return;
@@ -65,7 +70,6 @@ const expenseSlice = createSlice({
           entry.items.unshift(saved);
           entry.total += 1;
         }
-        delete state.summaryByBusiness[saved.businessId]; // totals changed; refetched on next view
       })
       .addCase(deleteExpense.fulfilled, (state, action) => {
         const { businessId, id } = action.payload;
@@ -75,6 +79,10 @@ const expenseSlice = createSlice({
           entry.total = Math.max(0, entry.total - 1);
         }
         delete state.summaryByBusiness[businessId];
+        delete state.byMemberByBusiness[businessId];
+      })
+      .addCase(fetchExpensesByMember.fulfilled, (state, action) => {
+        state.byMemberByBusiness[action.meta.arg.businessId] = action.payload;
       })
       // Never keep one user's data around for the next sign-in.
       .addCase(logout.fulfilled, () => initialExpenseState)

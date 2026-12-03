@@ -21,6 +21,7 @@ export const apiEndpoints = {
   expenses: (businessId: number) => `/businesses/${businessId}/expenses`,
   expense: (businessId: number, id: number) => `/businesses/${businessId}/expenses/${id}`,
   expenseSummary: (businessId: number) => `/businesses/${businessId}/expenses/summary`,
+  expensesByMember: (businessId: number) => `/businesses/${businessId}/expenses/by-member`,
   allCustomers: '/customers',
   anyCustomer: (id: number) => `/customers/${id}`,
   customers: (businessId: number) => `/businesses/${businessId}/customers`,
