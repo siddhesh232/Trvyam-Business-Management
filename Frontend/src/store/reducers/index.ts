@@ -6,6 +6,7 @@ import dashboard from './dashboardReducer';
 import expense from './expenseReducer';
 import member from './memberReducer';
 import product from './productReducer';
+import sale from './saleReducer';
 
-export const rootReducer = combineReducers({ auth, business, customer, dashboard, expense, member, product });
+export const rootReducer = combineReducers({ auth, business, customer, dashboard, expense, member, product, sale });
 export type RootState = ReturnType<typeof rootReducer>;

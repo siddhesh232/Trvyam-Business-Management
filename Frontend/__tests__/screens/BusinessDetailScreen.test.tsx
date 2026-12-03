@@ -155,6 +155,23 @@ describe('BusinessDetailScreen', () => {
       expect(navigate).toHaveBeenCalledWith('CustomerList', { businessId: 7, name: 'Shree Traders' });
     });
 
+    it('shows the Sales entry only to a member who may view sales and opens the list', async () => {
+      dashboards.business.mockResolvedValue({ businessId: 7, businessName: 'Shree Traders', totalCustomers: 0 });
+      businesses.myPermissions.mockResolvedValue({ businessId: 7, role: 'Member', permissions: { ViewSales: true } as never });
+      const navigate = jest.fn();
+      const utils = renderWithStore(<BusinessDetailScreen route={route} navigation={{ navigate } as never} />, stateFor(memberUser));
+      fireEvent.press(await utils.findByTestId('open-sales'));
+      expect(navigate).toHaveBeenCalledWith('SaleList', { businessId: 7, name: 'Shree Traders' });
+    });
+
+    it('hides the Sales entry from a member who may only add sales', async () => {
+      dashboards.business.mockResolvedValue({ businessId: 7, businessName: 'Shree Traders', totalCustomers: 0 });
+      businesses.myPermissions.mockResolvedValue({ businessId: 7, role: 'Member', permissions: { AddSales: true } as never });
+      const { findByTestId, queryByTestId } = renderScreen(memberUser);
+      expect(await findByTestId('no-figures')).toBeTruthy();
+      expect(queryByTestId('open-sales')).toBeNull();
+    });
+
     it('hides the Customers entry from a member without any customer permission', async () => {
       dashboards.business.mockResolvedValue({ businessId: 7, businessName: 'Shree Traders', totalCustomers: 0 });
       businesses.myPermissions.mockResolvedValue({ businessId: 7, role: 'Member', permissions: { ViewBusiness: true } as never });

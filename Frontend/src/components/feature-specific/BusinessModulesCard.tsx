@@ -21,14 +21,16 @@ interface BusinessModulesCardProps {
   onOpenExpenses: () => void;
   onOpenCatalog?: () => void;
   onOpenCustomers?: () => void;
+  onOpenSales?: () => void;
 }
 
 /** Entry points to the business modules. Rows appear only for what the caller may use (the API still enforces it). */
-export function BusinessModulesCard({ businessId, onOpenExpenses, onOpenCatalog, onOpenCustomers }: BusinessModulesCardProps) {
+export function BusinessModulesCard({ businessId, onOpenExpenses, onOpenCatalog, onOpenCustomers, onOpenSales }: BusinessModulesCardProps) {
   const canExpenses = useAppSelector(selectCanAny(businessId, EXPENSE_ENTRY_PERMISSIONS));
   const canCatalog = useAppSelector(selectCanAny(businessId, ['ViewProducts']));
   const canCustomers = useAppSelector(selectCanAny(businessId, CUSTOMER_ENTRY_PERMISSIONS));
-  if (!canExpenses && !(canCatalog && onOpenCatalog) && !(canCustomers && onOpenCustomers)) {
+  const canSales = useAppSelector(selectCanAny(businessId, ['ViewSales']));
+  if (!canExpenses && !(canCatalog && onOpenCatalog) && !(canCustomers && onOpenCustomers) && !(canSales && onOpenSales)) {
     return null;
   }
   return (
@@ -61,6 +63,17 @@ export function BusinessModulesCard({ businessId, onOpenExpenses, onOpenCatalog,
             <AppText variant="bodyStrong">{strings.modules.customers}</AppText>
             <AppText variant="caption" color="textMuted">
               {strings.modules.customersHint}
+            </AppText>
+          </View>
+          <Icon name="chevronRight" size={20} color={colors.textMuted} />
+        </Pressable>
+      ) : null}
+      {canSales && onOpenSales ? (
+        <Pressable testID="open-sales" accessibilityRole="button" accessibilityLabel={strings.modules.sales} onPress={onOpenSales} style={styles.row}>
+          <View style={styles.text}>
+            <AppText variant="bodyStrong">{strings.modules.sales}</AppText>
+            <AppText variant="caption" color="textMuted">
+              {strings.modules.salesHint}
             </AppText>
           </View>
           <Icon name="chevronRight" size={20} color={colors.textMuted} />

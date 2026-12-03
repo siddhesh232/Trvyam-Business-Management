@@ -1,0 +1,149 @@
+import React, { useCallback, useEffect } from 'react';
+import { StyleSheet, View } from 'react-native';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { Card } from '../../components/cards/Card';
+import { AppText } from '../../components/common/AppText';
+import { Badge } from '../../components/common/Badge';
+import { EmptyState } from '../../components/common/EmptyState';
+import { ErrorState } from '../../components/common/ErrorState';
+import { ScreenContainer } from '../../components/common/ScreenContainer';
+import { Spacer } from '../../components/common/Spacer';
+import { Loader } from '../../components/loaders/Loader';
+import { colors } from '../../constants/colors';
+import { strings } from '../../constants/strings';
+import type { BusinessStackParamList } from '../../navigation/types';
+import { fetchPermissions } from '../../store/actions/businessActions';
+import { fetchSale } from '../../store/actions/salesActions';
+import { useAppDispatch, useAppSelector } from '../../store/hooks';
+import { selectCan } from '../../store/selectors/businessSelectors';
+import { selectSaleDetail } from '../../store/selectors/saleSelectors';
+import { spacing } from '../../theme/spacing';
+import { formatCurrency, formatDate, formatMobile, formatQuantity } from '../../utils/formatters';
+
+type Props = NativeStackScreenProps<BusinessStackParamList, 'SaleDetail'>;
+const TONE = { Unpaid: 'danger', PartiallyPaid: 'warning', Paid: 'success' } as const;
+
+function Line({ label, value, strong, testID }: { label: string; value: string; strong?: boolean; testID?: string }) {
+  return (
+    <View style={styles.line}>
+      <AppText variant={strong ? 'bodyStrong' : 'body'} color={strong ? 'text' : 'textMuted'}>
+        {label}
+      </AppText>
+      <AppText variant={strong ? 'bodyStrong' : 'body'} testID={testID}>
+        {value}
+      </AppText>
+    </View>
+  );
+}
+
+/** One order with its lines. Every figure shown is the server's; the client never recomputes totals, GST or outstanding. */
+export function SaleDetailScreen({ route }: Props) {
+  const { businessId, saleId } = route.params;
+  const dispatch = useAppDispatch();
+  const canView = useAppSelector(selectCan(businessId, 'ViewSales'));
+  const entry = useAppSelector(selectSaleDetail(businessId, saleId));
+
+  useEffect(() => {
+    dispatch(fetchPermissions(businessId));
+  }, [dispatch, businessId]);
+
+  const load = useCallback(() => {
+    if (canView) {
+      dispatch(fetchSale({ businessId, id: saleId }));
+    }
+  }, [dispatch, businessId, saleId, canView]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  if (!canView) {
+    return (
+      <ScreenContainer>
+        <EmptyState icon="lock" title={strings.sales.noAccess} />
+      </ScreenContainer>
+    );
+  }
+  const order = entry?.order;
+  if (!order) {
+    if (entry?.status === 'failed') {
+      return (
+        <ScreenContainer>
+          <ErrorState message={entry.error?.status === 404 ? strings.sales.notFound : entry.error?.message} onRetry={load} />
+        </ScreenContainer>
+      );
+    }
+    return (
+      <ScreenContainer>
+        <Loader />
+      </ScreenContainer>
+    );
+  }
+
+  return (
+    <ScreenContainer scroll>
+      <Card testID="sale-summary">
+        <View style={styles.titleRow}>
+          <View style={styles.flex}>
+            <AppText variant="heading" numberOfLines={1}>
+              {order.customer.name}
+            </AppText>
+            <AppText variant="caption" color="textMuted">
+              {formatMobile(order.customer.mobile)}
+              {order.customer.gstin ? ` · ${order.customer.gstin}` : ''}
+            </AppText>
+          </View>
+          <Badge label={strings.sales.status[order.paymentStatus]} tone={TONE[order.paymentStatus]} />
+        </View>
+        <Spacer size="md" />
+        <Line label={strings.sales.date} value={formatDate(order.orderDate)} />
+        <Line label={strings.sales.enteredBy} value={order.createdByName} />
+        {order.invoiceId ? <Line label={strings.sales.invoice} value={`#${order.invoiceId}`} /> : null}
+      </Card>
+      <Spacer size="md" />
+      <Card testID="sale-items">
+        <AppText variant="bodyStrong">{strings.sales.items}</AppText>
+        {order.items.map(item => (
+          <View key={item.id} style={styles.item} testID={`sale-item-${item.id}`}>
+            <View style={styles.flex}>
+              <AppText variant="body" numberOfLines={2}>
+                {item.productName}
+              </AppText>
+              <AppText variant="caption" color="textMuted">
+                {formatQuantity(item.quantity)} {item.unit} × {formatCurrency(item.unitPrice)}
+                {item.discountAmount > 0 ? ` − ${formatCurrency(item.discountAmount)}` : ''} · GST {formatQuantity(item.gstRate)}%
+              </AppText>
+            </View>
+            <AppText variant="bodyStrong">{formatCurrency(item.totalAmount)}</AppText>
+          </View>
+        ))}
+      </Card>
+      <Spacer size="md" />
+      <Card testID="sale-totals">
+        <Line label={strings.sales.subtotal} value={formatCurrency(order.subtotal)} />
+        {order.discountAmount > 0 ? <Line label={strings.sales.discount} value={`− ${formatCurrency(order.discountAmount)}`} /> : null}
+        <Line label={strings.sales.taxable} value={formatCurrency(order.taxableAmount)} />
+        <Line label={strings.sales.gst} value={formatCurrency(order.gstAmount)} />
+        <Line label={strings.sales.total} value={formatCurrency(order.finalAmount)} strong testID="sale-final" />
+        <View style={styles.divider} />
+        <Line label={strings.sales.received} value={formatCurrency(order.totalReceived)} />
+        <Line label={strings.sales.outstanding} value={formatCurrency(order.outstanding)} strong testID="sale-outstanding" />
+        {order.returnedAmount > 0 ? (
+          <>
+            <Line label={strings.sales.returned} value={formatCurrency(order.returnedAmount)} />
+            <Line label={strings.sales.netAmount} value={formatCurrency(order.netAmount)} />
+            {order.refundDue > 0 ? <Line label={strings.sales.refundDue} value={formatCurrency(order.refundDue)} /> : null}
+          </>
+        ) : null}
+      </Card>
+    </ScreenContainer>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  line: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: spacing.xs, gap: spacing.md },
+  item: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingTop: spacing.md },
+  divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginVertical: spacing.sm },
+});

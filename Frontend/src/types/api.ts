@@ -406,3 +406,71 @@ export interface UpdateCustomerRequest {
   stateCode: string | null;
   gstin: string | null;
 }
+
+export type PaymentStatus = 'Unpaid' | 'PartiallyPaid' | 'Paid';
+
+/** One row of the sales list. All money comes from the server. */
+export interface SalesListItem {
+  id: number;
+  orderDate: string;
+  customerId: number;
+  customerName: string;
+  customerMobile: string;
+  finalAmount: number;
+  totalReceived: number;
+  outstanding: number;
+  paymentStatus: PaymentStatus;
+  createdBy: number;
+  createdByName: string;
+  itemCount: number;
+}
+
+export interface SalesCustomer {
+  id: number;
+  name: string;
+  mobile: string;
+  address?: string | null;
+  stateCode?: string | null;
+  gstin?: string | null;
+}
+
+export interface SalesItem {
+  id: number;
+  productId: number;
+  productName: string;
+  hsnCode: string | null;
+  quantity: number;
+  unit: string;
+  unitPrice: number;
+  discountAmount: number;
+  gstRate: number;
+  taxableAmount: number;
+  gstAmount: number;
+  totalAmount: number;
+}
+
+export interface SalesOrder {
+  id: number;
+  businessId: number;
+  orderDate: string;
+  customer: SalesCustomer;
+  subtotal: number;
+  discountAmount: number;
+  taxableAmount: number;
+  gstAmount: number;
+  finalAmount: number;
+  placeOfSupplyState: string | null;
+  totalReceived: number;
+  outstanding: number;
+  paymentStatus: PaymentStatus;
+  invoiceId: number | null;
+  createdBy: number;
+  createdByName: string;
+  createdAt: string;
+  items: SalesItem[];
+  canEdit: boolean;
+  canDelete: boolean;
+  returnedAmount: number;
+  netAmount: number;
+  refundDue: number;
+}

@@ -11,6 +11,7 @@ import { initialDashboardState } from '../src/store/reducers/dashboardReducer';
 import { initialExpenseState } from '../src/store/reducers/expenseReducer';
 import { initialMemberState } from '../src/store/reducers/memberReducer';
 import { initialProductState } from '../src/store/reducers/productReducer';
+import { initialSaleState } from '../src/store/reducers/saleReducer';
 import type { UserDto } from '../src/types/api';
 
 export const adminUser: UserDto = { id: 1, name: 'Site Admin', username: 'admin', role: 'Admin', mobile: '9000000000', email: 'admin@example.test' };
@@ -25,6 +26,7 @@ export function stateFor(user: UserDto | null, overrides: Partial<RootState> = {
     expense: initialExpenseState,
     member: initialMemberState,
     product: initialProductState,
+    sale: initialSaleState,
     ...overrides,
   };
 }
