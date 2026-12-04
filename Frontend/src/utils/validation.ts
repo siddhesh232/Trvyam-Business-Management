@@ -52,7 +52,7 @@ export const changePasswordSchema = z
   });
 export type ChangePasswordFormValues = z.infer<typeof changePasswordSchema>;
 
-const isRealDate = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) && toApiDate(parseApiDate(value)) === value;
+export const isRealDate = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) && toApiDate(parseApiDate(value)) === value;
 
 /** Form values are strings (what the user typed); they are converted to numbers only when building the request. */
 export const expenseSchema = z.object({

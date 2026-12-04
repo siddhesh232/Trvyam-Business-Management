@@ -1,6 +1,7 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { RefreshControl, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useFocusEffect } from '@react-navigation/native';
 import { Card } from '../../components/cards/Card';
 import { AppText } from '../../components/common/AppText';
 import { Badge } from '../../components/common/Badge';
@@ -57,9 +58,8 @@ export function BusinessDetailScreen({ route, navigation }: Props) {
     dispatch(fetchBusinessDashboard({ businessId, range }));
   }, [dispatch, businessId, range]);
 
-  useEffect(() => {
-    load();
-  }, [load]);
+  // Also when coming back from Sales or Expenses, so the figures are never stale.
+  useFocusEffect(load);
 
   const dashboard = entry?.data;
   const loading = entry?.status === 'loading';

@@ -474,3 +474,24 @@ export interface SalesOrder {
   netAmount: number;
   refundDue: number;
 }
+
+/** `unitPrice` is an Admin-only override; members always sell at the catalogue price and send null. */
+export interface SaleItemRequest {
+  productId: number;
+  quantity: number;
+  unitPrice: number | null;
+  itemDiscount: number;
+}
+
+export interface CreateSaleRequest {
+  customerId: number;
+  orderDate: string;
+  items: SaleItemRequest[];
+  orderDiscount: number;
+}
+
+export interface UpdateSaleRequest {
+  orderDate: string;
+  items: SaleItemRequest[];
+  orderDiscount: number;
+}

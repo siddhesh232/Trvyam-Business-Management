@@ -1,7 +1,7 @@
 import { createSlice } from '@reduxjs/toolkit';
 import type { SalesListItem, SalesOrder } from '../../types/api';
 import { changePassword, logout } from '../actions/authActions';
-import { fetchSale, fetchSales } from '../actions/salesActions';
+import { createSale, deleteSale, fetchSale, fetchSales, updateSale } from '../actions/salesActions';
 import type { SerializedError } from '../types';
 import { sessionExpired } from './authReducer';
 
@@ -29,6 +29,10 @@ export const initialSaleState: SaleState = { byBusiness: {}, details: {} };
 
 export const saleKey = (businessId: number, id: number) => `${businessId}:${id}`;
 const emptyList = (): SaleListEntry => ({ items: [], total: 0, page: 0, status: 'loading', error: null });
+
+function saved(state: SaleState, order: SalesOrder) {
+  state.details[saleKey(order.businessId, order.id)] = { order, status: 'succeeded', error: null };
+}
 
 const saleSlice = createSlice({
   name: 'sale',
@@ -73,6 +77,18 @@ const saleSlice = createSlice({
         entry.status = 'failed';
         entry.error = action.payload ?? { message: action.error.message ?? '' };
         state.details[key] = entry;
+      })
+      // A saved sale changes the list order, totals and payment status: show the saved order now; the list refetches when it regains focus.
+      .addCase(createSale.fulfilled, (state, action) => saved(state, action.payload))
+      .addCase(updateSale.fulfilled, (state, action) => saved(state, action.payload))
+      .addCase(deleteSale.fulfilled, (state, action) => {
+        const { businessId, id } = action.payload;
+        delete state.details[saleKey(businessId, id)];
+        const entry = state.byBusiness[businessId];
+        if (entry && entry.items.some(s => s.id === id)) {
+          entry.items = entry.items.filter(s => s.id !== id);
+          entry.total = Math.max(0, entry.total - 1);
+        }
       })
       // Never keep one user's data around for the next sign-in.
       .addCase(logout.fulfilled, () => initialSaleState)

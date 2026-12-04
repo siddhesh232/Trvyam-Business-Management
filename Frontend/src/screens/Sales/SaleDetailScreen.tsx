@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Card } from '../../components/cards/Card';
@@ -7,13 +7,16 @@ import { Badge } from '../../components/common/Badge';
 import { EmptyState } from '../../components/common/EmptyState';
 import { ErrorState } from '../../components/common/ErrorState';
 import { ScreenContainer } from '../../components/common/ScreenContainer';
+import { InlineMessage } from '../../components/common/InlineMessage';
 import { Spacer } from '../../components/common/Spacer';
+import { PrimaryButton } from '../../components/buttons/PrimaryButton';
+import { ConfirmDialog } from '../../components/modals/ConfirmDialog';
 import { Loader } from '../../components/loaders/Loader';
 import { colors } from '../../constants/colors';
 import { strings } from '../../constants/strings';
 import type { BusinessStackParamList } from '../../navigation/types';
 import { fetchPermissions } from '../../store/actions/businessActions';
-import { fetchSale } from '../../store/actions/salesActions';
+import { deleteSale, fetchSale } from '../../store/actions/salesActions';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { selectCan } from '../../store/selectors/businessSelectors';
 import { selectSaleDetail } from '../../store/selectors/saleSelectors';
@@ -37,11 +40,14 @@ function Line({ label, value, strong, testID }: { label: string; value: string; 
 }
 
 /** One order with its lines. Every figure shown is the server's; the client never recomputes totals, GST or outstanding. */
-export function SaleDetailScreen({ route }: Props) {
+export function SaleDetailScreen({ route, navigation }: Props) {
   const { businessId, saleId } = route.params;
   const dispatch = useAppDispatch();
   const canView = useAppSelector(selectCan(businessId, 'ViewSales'));
   const entry = useAppSelector(selectSaleDetail(businessId, saleId));
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
     dispatch(fetchPermissions(businessId));
@@ -56,6 +62,19 @@ export function SaleDetailScreen({ route }: Props) {
   useEffect(() => {
     load();
   }, [load]);
+
+  const onDelete = async () => {
+    setDeleting(true);
+    setActionError(null);
+    const result = await dispatch(deleteSale({ businessId, id: saleId }));
+    setDeleting(false);
+    setConfirmDelete(false);
+    if (deleteSale.fulfilled.match(result)) {
+      navigation.goBack();
+      return;
+    }
+    setActionError(('payload' in result && result.payload?.message) || strings.common.somethingWrong);
+  };
 
   if (!canView) {
     return (
@@ -82,6 +101,12 @@ export function SaleDetailScreen({ route }: Props) {
 
   return (
     <ScreenContainer scroll>
+      {actionError ? (
+        <>
+          <InlineMessage tone="error" message={actionError} testID="sale-action-error" />
+          <Spacer size="md" />
+        </>
+      ) : null}
       <Card testID="sale-summary">
         <View style={styles.titleRow}>
           <View style={styles.flex}>
@@ -136,6 +161,11 @@ export function SaleDetailScreen({ route }: Props) {
           </>
         ) : null}
       </Card>
+      {order.canEdit || order.canDelete ? <Spacer size="lg" /> : null}
+      {order.canEdit ? <PrimaryButton title={strings.sales.edit} variant="secondary" onPress={() => navigation.navigate('SaleForm', { businessId, saleId })} testID="sale-edit" /> : null}
+      {order.canEdit && order.canDelete ? <Spacer size="sm" /> : null}
+      {order.canDelete ? <PrimaryButton title={strings.sales.delete} variant="ghost" onPress={() => setConfirmDelete(true)} testID="sale-delete" /> : null}
+      <ConfirmDialog visible={confirmDelete} title={strings.sales.deleteTitle} message={strings.sales.deleteBody} confirmLabel={strings.sales.delete} destructive loading={deleting} onConfirm={onDelete} onCancel={() => setConfirmDelete(false)} />
     </ScreenContainer>
   );
 }

@@ -1,11 +1,14 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useFocusEffect } from '@react-navigation/native';
+import { PrimaryButton } from '../../components/buttons/PrimaryButton';
 import { Card } from '../../components/cards/Card';
 import { AppText } from '../../components/common/AppText';
 import { Badge } from '../../components/common/Badge';
 import { EmptyState } from '../../components/common/EmptyState';
 import { ErrorState } from '../../components/common/ErrorState';
+import { InlineMessage } from '../../components/common/InlineMessage';
 import { ScreenContainer } from '../../components/common/ScreenContainer';
 import { Spacer } from '../../components/common/Spacer';
 import { Chip } from '../../components/inputs/Chip';
@@ -35,6 +38,7 @@ export function SaleListScreen({ route, navigation }: Props) {
   const { businessId } = route.params;
   const dispatch = useAppDispatch();
   const canView = useAppSelector(selectCan(businessId, 'ViewSales'));
+  const canAdd = useAppSelector(selectCan(businessId, 'AddSales'));
   const entry = useAppSelector(selectSaleList(businessId));
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<PaymentStatus | undefined>(undefined);
@@ -55,16 +59,37 @@ export function SaleListScreen({ route, navigation }: Props) {
     load();
   }, [load]);
 
+  // A sale created, edited or deleted on another screen is reflected when coming back. The first load is the effect above.
+  const latest = useRef({ status: entry?.status, load });
+  latest.current = { status: entry?.status, load };
+  useFocusEffect(
+    useCallback(() => {
+      if (latest.current.status === 'succeeded' || latest.current.status === 'failed') {
+        latest.current.load();
+      }
+    }, []),
+  );
+
   const loadMore = () => {
     if (canView && entry && entry.status === 'succeeded' && entry.items.length < entry.total) {
       dispatch(fetchSales({ businessId, q: term, paymentStatus: status, page: entry.page + 1, pageSize: PAGE_SIZE }));
     }
   };
 
+  const addButton = canAdd ? <PrimaryButton title={strings.sales.add} onPress={() => navigation.navigate('SaleForm', { businessId })} testID="add-sale" /> : null;
+
   if (!canView) {
     return (
       <ScreenContainer>
-        <EmptyState icon="lock" title={strings.sales.noAccess} />
+        {canAdd ? (
+          <>
+            <InlineMessage tone="info" message={strings.sales.addOnlyHint} testID="sales-add-only" />
+            <Spacer size="lg" />
+            {addButton}
+          </>
+        ) : (
+          <EmptyState icon="lock" title={strings.sales.noAccess} />
+        )}
       </ScreenContainer>
     );
   }
@@ -77,6 +102,12 @@ export function SaleListScreen({ route, navigation }: Props) {
     <ScreenContainer padded={false}>
       <View style={styles.header}>
         <SearchField value={query} onChangeText={setQuery} placeholder={strings.sales.searchPlaceholder} testID="sale-search" />
+        {addButton ? (
+          <>
+            <Spacer size="md" />
+            {addButton}
+          </>
+        ) : null}
         <Spacer size="sm" />
         <View style={styles.chips}>
           <Chip label={strings.sales.filterAll} selected={!status} onPress={() => setStatus(undefined)} testID="sale-filter-all" />

@@ -7,6 +7,11 @@ import type { BusinessDashboard, BusinessDetail } from '../../src/types/api';
 import { ApiError } from '../../src/utils/apiClient';
 import { adminUser, memberUser, renderWithStore, resetMocks, stateFor } from '../../test-utils/renderWithProviders';
 
+jest.mock('@react-navigation/native', () => {
+  const actual = jest.requireActual('@react-navigation/native');
+  const { useEffect } = jest.requireActual('react');
+  return { ...actual, useFocusEffect: (cb: () => void) => useEffect(cb, [cb]) };
+});
 jest.mock('../../src/services/businessService');
 jest.mock('../../src/services/dashboardService');
 const businesses = businessService as jest.Mocked<typeof businessService>;

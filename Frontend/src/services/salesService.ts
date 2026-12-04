@@ -1,5 +1,5 @@
 import { apiEndpoints } from '../constants/apiEndpoints';
-import type { PagedResult, PaymentStatus, SalesListItem, SalesOrder } from '../types/api';
+import type { CreateSaleRequest, PagedResult, PaymentStatus, SalesListItem, SalesOrder, UpdateSaleRequest } from '../types/api';
 import { apiClient } from '../utils/apiClient';
 import { compactParams } from '../utils/helpers';
 
@@ -19,5 +19,14 @@ export const salesService = {
   },
   async get(businessId: number, id: number): Promise<SalesOrder> {
     return (await apiClient.get<SalesOrder>(apiEndpoints.sale(businessId, id))).data;
+  },
+  async create(businessId: number, body: CreateSaleRequest): Promise<SalesOrder> {
+    return (await apiClient.post<SalesOrder>(apiEndpoints.sales(businessId), body)).data;
+  },
+  async update(businessId: number, id: number, body: UpdateSaleRequest): Promise<SalesOrder> {
+    return (await apiClient.put<SalesOrder>(apiEndpoints.sale(businessId, id), body)).data;
+  },
+  async remove(businessId: number, id: number): Promise<void> {
+    await apiClient.delete(apiEndpoints.sale(businessId, id));
   },
 };

@@ -1,5 +1,5 @@
 import { logout } from '../../src/store/actions/authActions';
-import { fetchSale, fetchSales } from '../../src/store/actions/salesActions';
+import { createSale, deleteSale, fetchSale, fetchSales, updateSale } from '../../src/store/actions/salesActions';
 import { saleKey } from '../../src/store/reducers/saleReducer';
 import { createAppStore } from '../../src/store/store';
 import { salesService } from '../../src/services/salesService';
@@ -75,5 +75,50 @@ describe('sale slice', () => {
     await store.dispatch(fetchSale({ businessId: 7, id: 1 }));
     store.dispatch({ type: logout.fulfilled.type });
     expect(store.getState().sale).toEqual({ byBusiness: {}, details: {} });
+  });
+
+  it('stores a created or updated order as the detail and leaves the list for the next refetch', async () => {
+    const store = createAppStore();
+    service.list.mockResolvedValueOnce({ items: [row(1)], total: 1, page: 1, pageSize: 20 });
+    await store.dispatch(fetchSales({ businessId: 7 }));
+    service.create.mockResolvedValueOnce(order(2));
+    await store.dispatch(createSale({ businessId: 7, body: { customerId: 5, orderDate: '2026-11-20', orderDiscount: 0, items: [] } }));
+    expect(store.getState().sale.details[saleKey(7, 2)].order?.id).toBe(2);
+    expect(store.getState().sale.byBusiness[7].items.map(s => s.id)).toEqual([1]);
+
+    service.update.mockResolvedValueOnce({ ...order(2), finalAmount: 500 });
+    await store.dispatch(updateSale({ businessId: 7, id: 2, body: { orderDate: '2026-11-20', orderDiscount: 0, items: [] } }));
+    expect(store.getState().sale.details[saleKey(7, 2)].order?.finalAmount).toBe(500);
+  });
+
+  it('keeps the error and nothing else when a save is refused', async () => {
+    const store = createAppStore();
+    service.create.mockRejectedValueOnce(new ApiError({ message: 'Add at least one product.', status: 422 }));
+    const result = await store.dispatch(createSale({ businessId: 7, body: { customerId: 5, orderDate: '2026-11-20', orderDiscount: 0, items: [] } }));
+    expect(createSale.rejected.match(result)).toBe(true);
+    expect(store.getState().sale.details).toEqual({});
+  });
+
+  it('removes a deleted sale from the list and the detail cache', async () => {
+    const store = createAppStore();
+    service.list.mockResolvedValueOnce({ items: [row(1), row(2)], total: 2, page: 1, pageSize: 20 });
+    service.get.mockResolvedValueOnce(order(1));
+    await store.dispatch(fetchSales({ businessId: 7 }));
+    await store.dispatch(fetchSale({ businessId: 7, id: 1 }));
+    service.remove.mockResolvedValueOnce(undefined);
+    await store.dispatch(deleteSale({ businessId: 7, id: 1 }));
+    expect(store.getState().sale.byBusiness[7].items.map(s => s.id)).toEqual([2]);
+    expect(store.getState().sale.byBusiness[7].total).toBe(1);
+    expect(store.getState().sale.details[saleKey(7, 1)]).toBeUndefined();
+  });
+
+  it('keeps the sale when a delete is refused', async () => {
+    const store = createAppStore();
+    service.list.mockResolvedValueOnce({ items: [row(1)], total: 1, page: 1, pageSize: 20 });
+    await store.dispatch(fetchSales({ businessId: 7 }));
+    service.remove.mockRejectedValueOnce(new ApiError({ message: 'This sale has payments.', status: 409 }));
+    const result = await store.dispatch(deleteSale({ businessId: 7, id: 1 }));
+    expect(deleteSale.rejected.match(result)).toBe(true);
+    expect(store.getState().sale.byBusiness[7].items).toHaveLength(1);
   });
 });

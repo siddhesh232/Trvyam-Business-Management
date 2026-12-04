@@ -9,6 +9,11 @@ import type { MyPermissions, PermissionKey, SalesListItem, SalesOrder } from '..
 import { ApiError } from '../../src/utils/apiClient';
 import { adminUser, memberUser, renderWithStore, resetMocks, stateFor } from '../../test-utils/renderWithProviders';
 
+jest.mock('@react-navigation/native', () => {
+  const actual = jest.requireActual('@react-navigation/native');
+  const { useEffect } = jest.requireActual('react');
+  return { ...actual, useFocusEffect: (cb: () => void) => useEffect(cb, [cb]) };
+});
 jest.mock('../../src/services/salesService');
 jest.mock('../../src/services/businessService');
 const sales = salesService as jest.Mocked<typeof salesService>;
@@ -24,7 +29,7 @@ const order: SalesOrder = {
 const perms = (...granted: PermissionKey[]): MyPermissions => ({ businessId: 7, role: 'Member', permissions: Object.fromEntries(granted.map(p => [p, true])) as never });
 const memberState = (...granted: PermissionKey[]) => ({ ...stateFor(memberUser), business: { ...initialBusinessState, permissionsByBusiness: { 7: perms(...granted) } } });
 const listProps = (navigate = jest.fn()) => ({ route: { key: 'l', name: 'SaleList', params: { businessId: 7 } } as never, navigation: { navigate } as never });
-const detailProps = { route: { key: 'd', name: 'SaleDetail', params: { businessId: 7, saleId: 11 } } as never, navigation: {} as never };
+const detailProps = (navigation: object = {}) => ({ route: { key: 'd', name: 'SaleDetail', params: { businessId: 7, saleId: 11 } } as never, navigation: navigation as never });
 const settle = () => act(async () => {});
 
 beforeEach(() => {
@@ -52,9 +57,35 @@ describe('SaleListScreen', () => {
     expect(await utils.findByTestId('sale-11')).toBeTruthy();
   });
 
-  it('never requests the list without ViewSales and shows the no-access message', async () => {
+  it('shows New sale only with AddSales, and opens the form', async () => {
+    businesses.myPermissions.mockResolvedValue(perms('ViewSales', 'AddSales'));
+    sales.list.mockResolvedValue({ items: [row], total: 1, page: 1, pageSize: 20 });
+    const navigate = jest.fn();
+    const utils = renderWithStore(<SaleListScreen {...listProps(navigate)} />, memberState('ViewSales', 'AddSales'));
+    await utils.findByTestId('sale-11');
+    fireEvent.press(utils.getByTestId('add-sale'));
+    expect(navigate).toHaveBeenCalledWith('SaleForm', { businessId: 7 });
+  });
+
+  it('hides New sale from a view-only member', async () => {
+    sales.list.mockResolvedValue({ items: [row], total: 1, page: 1, pageSize: 20 });
+    const utils = renderWithStore(<SaleListScreen {...listProps()} />, memberState('ViewSales'));
+    await utils.findByTestId('sale-11');
+    expect(utils.queryByTestId('add-sale')).toBeNull();
+  });
+
+  it('gives an add-only member just the New sale button and never requests the list', async () => {
     businesses.myPermissions.mockResolvedValue(perms('AddSales'));
     const utils = renderWithStore(<SaleListScreen {...listProps()} />, memberState('AddSales'));
+    expect(await utils.findByTestId('sales-add-only')).toBeTruthy();
+    expect(utils.getByTestId('add-sale')).toBeTruthy();
+    await settle();
+    expect(sales.list).not.toHaveBeenCalled();
+  });
+
+  it('never requests the list without any sales permission and shows the no-access message', async () => {
+    businesses.myPermissions.mockResolvedValue(perms());
+    const utils = renderWithStore(<SaleListScreen {...listProps()} />, memberState());
     expect(await utils.findByText('You do not have access to sales in this business.')).toBeTruthy();
     await settle();
     expect(sales.list).not.toHaveBeenCalled();
@@ -91,7 +122,7 @@ describe('SaleListScreen', () => {
 describe('SaleDetailScreen', () => {
   it('shows the lines and the server totals', async () => {
     sales.get.mockResolvedValue(order);
-    const utils = renderWithStore(<SaleDetailScreen {...detailProps} />, memberState('ViewSales'));
+    const utils = renderWithStore(<SaleDetailScreen {...detailProps()} />, memberState('ViewSales'));
     expect(await utils.findByTestId('sale-summary')).toBeTruthy();
     expect(utils.getByText('Ravi Kumar')).toBeTruthy();
     expect(utils.getByTestId('sale-item-1')).toBeTruthy();
@@ -103,14 +134,14 @@ describe('SaleDetailScreen', () => {
 
   it('shows the return figures only when something was returned', async () => {
     sales.get.mockResolvedValue({ ...order, returnedAmount: 236, netAmount: 944, refundDue: 0 });
-    const utils = renderWithStore(<SaleDetailScreen {...detailProps} />, memberState('ViewSales'));
+    const utils = renderWithStore(<SaleDetailScreen {...detailProps()} />, memberState('ViewSales'));
     expect(await utils.findByText('Returned')).toBeTruthy();
     expect(utils.getByText('₹944.00')).toBeTruthy();
   });
 
   it('does not request the sale without ViewSales', async () => {
     businesses.myPermissions.mockResolvedValue(perms());
-    const utils = renderWithStore(<SaleDetailScreen {...detailProps} />, memberState());
+    const utils = renderWithStore(<SaleDetailScreen {...detailProps()} />, memberState());
     expect(await utils.findByText('You do not have access to sales in this business.')).toBeTruthy();
     await settle();
     expect(sales.get).not.toHaveBeenCalled();
@@ -118,7 +149,46 @@ describe('SaleDetailScreen', () => {
 
   it('says so when the sale does not exist', async () => {
     sales.get.mockRejectedValue(new ApiError({ message: 'Not found', status: 404 }));
-    const utils = renderWithStore(<SaleDetailScreen {...detailProps} />, memberState('ViewSales'));
+    const utils = renderWithStore(<SaleDetailScreen {...detailProps()} />, memberState('ViewSales'));
     expect(await utils.findByText('This sale could not be found.')).toBeTruthy();
+  });
+
+  it('offers Edit and Delete only when the server says the sale can be changed', async () => {
+    sales.get.mockResolvedValue({ ...order, canEdit: false, canDelete: false });
+    const utils = renderWithStore(<SaleDetailScreen {...detailProps()} />, memberState('ViewSales'));
+    await utils.findByTestId('sale-summary');
+    expect(utils.queryByTestId('sale-edit')).toBeNull();
+    expect(utils.queryByTestId('sale-delete')).toBeNull();
+  });
+
+  it('opens the editor from Edit', async () => {
+    sales.get.mockResolvedValue(order);
+    const navigate = jest.fn();
+    const utils = renderWithStore(<SaleDetailScreen {...detailProps({ navigate })} />, memberState('ViewSales'));
+    fireEvent.press(await utils.findByTestId('sale-edit'));
+    expect(navigate).toHaveBeenCalledWith('SaleForm', { businessId: 7, saleId: 11 });
+  });
+
+  it('confirms before deleting, then goes back', async () => {
+    sales.get.mockResolvedValue(order);
+    sales.remove.mockResolvedValue(undefined);
+    const goBack = jest.fn();
+    const utils = renderWithStore(<SaleDetailScreen {...detailProps({ goBack })} />, memberState('ViewSales'));
+    fireEvent.press(await utils.findByTestId('sale-delete'));
+    expect(sales.remove).not.toHaveBeenCalled();
+    fireEvent.press(utils.getAllByText('Delete sale').slice(-1)[0]);
+    await waitFor(() => expect(sales.remove).toHaveBeenCalledWith(7, 11));
+    await waitFor(() => expect(goBack).toHaveBeenCalled());
+  });
+
+  it('shows the server message and stays when delete is refused', async () => {
+    sales.get.mockResolvedValue(order);
+    sales.remove.mockRejectedValue(new ApiError({ message: 'This sale has payments. Reverse them before deleting the sale.', status: 409 }));
+    const goBack = jest.fn();
+    const utils = renderWithStore(<SaleDetailScreen {...detailProps({ goBack })} />, memberState('ViewSales'));
+    fireEvent.press(await utils.findByTestId('sale-delete'));
+    fireEvent.press(utils.getAllByText('Delete sale').slice(-1)[0]);
+    expect(await utils.findByText('This sale has payments. Reverse them before deleting the sale.')).toBeTruthy();
+    expect(goBack).not.toHaveBeenCalled();
   });
 });

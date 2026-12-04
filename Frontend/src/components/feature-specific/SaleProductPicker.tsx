@@ -1,0 +1,93 @@
+import React, { useEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { Card } from '../cards/Card';
+import { AppText } from '../common/AppText';
+import { InlineMessage } from '../common/InlineMessage';
+import { Spacer } from '../common/Spacer';
+import { SearchField } from '../inputs/SearchField';
+import { strings } from '../../constants/strings';
+import { useDebouncedValue } from '../../hooks/useDebouncedValue';
+import { productService } from '../../services/productService';
+import { spacing } from '../../theme/spacing';
+import type { CatalogProduct } from '../../types/api';
+import { formatCurrency, formatQuantity } from '../../utils/formatters';
+
+interface Props {
+  businessId: number;
+  /** Products already on the sale (a product can be on a sale only once). */
+  addedIds: number[];
+  onAdd: (product: CatalogProduct) => void;
+}
+
+const RESULTS = 8;
+
+/** Searches the business catalogue (active, mapped products; needs ViewProducts). Results stay local to this picker. */
+export function SaleProductPicker({ businessId, addedIds, onAdd }: Props) {
+  const [query, setQuery] = useState('');
+  const debounced = useDebouncedValue(query);
+  const [results, setResults] = useState<CatalogProduct[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    productService
+      .catalog(businessId, { q: debounced.trim() || undefined, page: 1, pageSize: RESULTS })
+      .then(page => {
+        if (!cancelled) {
+          setResults(page.items);
+          setError(null);
+        }
+      })
+      .catch(e => {
+        if (!cancelled) {
+          setError(e?.message ?? strings.common.somethingWrong);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [businessId, debounced]);
+
+  return (
+    <View testID="sale-product-picker">
+      <SearchField value={query} onChangeText={setQuery} placeholder={strings.sales.searchProducts} testID="sale-product-search" />
+      <Spacer size="sm" />
+      {error ? <InlineMessage tone="error" message={error} testID="sale-product-error" /> : null}
+      {results && results.length === 0 && !error ? (
+        <AppText variant="caption" color="textMuted" testID="sale-no-products">
+          {strings.sales.noProducts}
+        </AppText>
+      ) : null}
+      {(results ?? []).map(p => {
+        const added = addedIds.includes(p.id);
+        return (
+          <View key={p.id} style={styles.result}>
+            <Card testID={`sale-product-${p.id}`} onPress={added ? undefined : () => onAdd(p)}>
+              <View style={styles.row}>
+                <View style={styles.flex}>
+                  <AppText variant="bodyStrong" numberOfLines={1}>
+                    {p.name}
+                  </AppText>
+                  <AppText variant="caption" color="textMuted">
+                    {formatCurrency(p.sellingPrice)} / {p.unit} · GST {formatQuantity(p.gstRate)}%
+                  </AppText>
+                </View>
+                {added ? (
+                  <AppText variant="label" color="textMuted">
+                    {strings.sales.added}
+                  </AppText>
+                ) : null}
+              </View>
+            </Card>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  result: { marginBottom: spacing.sm },
+});
