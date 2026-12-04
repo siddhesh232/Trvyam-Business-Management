@@ -495,3 +495,51 @@ export interface UpdateSaleRequest {
   items: SaleItemRequest[];
   orderDiscount: number;
 }
+
+export const PAYMENT_MODES = ['Cash', 'Upi', 'BankTransfer', 'Cheque', 'Card', 'Other'] as const;
+export type PaymentMode = (typeof PAYMENT_MODES)[number];
+
+export interface PaymentRecord {
+  id: number;
+  salesOrderId: number;
+  paymentDate: string;
+  amount: number;
+  paymentMode: PaymentMode;
+  transactionReference: string | null;
+  receivedBy: number;
+  receivedByName: string;
+  notes: string | null;
+  /** Reversed payments stay in the history but are not counted. */
+  status: 'Valid' | 'Reversed';
+  reversedAt: string | null;
+  reversedByName: string | null;
+  reversalReason: string | null;
+  createdAt: string;
+  canEdit: boolean;
+  canReverse: boolean;
+}
+
+/** Received, outstanding and status are the server's figures (calculated against the amount due after returns). */
+export interface PaymentHistory {
+  salesOrderId: number;
+  finalAmount: number;
+  totalReceived: number;
+  outstanding: number;
+  paymentStatus: PaymentStatus;
+  payments: PaymentRecord[];
+  returnedAmount: number;
+  netAmount: number;
+  refundDue: number;
+}
+
+export interface SavePaymentRequest {
+  paymentDate: string;
+  amount: number;
+  paymentMode: PaymentMode;
+  transactionReference: string | null;
+  notes: string | null;
+}
+
+export interface ReversePaymentRequest {
+  reason: string;
+}

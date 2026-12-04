@@ -1,6 +1,7 @@
 import { createSlice } from '@reduxjs/toolkit';
 import type { SalesListItem, SalesOrder } from '../../types/api';
 import { changePassword, logout } from '../actions/authActions';
+import { fetchPayments, recordPayment, reversePayment, updatePayment } from '../actions/paymentActions';
 import { createSale, deleteSale, fetchSale, fetchSales, updateSale } from '../actions/salesActions';
 import type { SerializedError } from '../types';
 import { sessionExpired } from './authReducer';
@@ -93,7 +94,29 @@ const saleSlice = createSlice({
       // Never keep one user's data around for the next sign-in.
       .addCase(logout.fulfilled, () => initialSaleState)
       .addCase(changePassword.fulfilled, () => initialSaleState)
-      .addCase(sessionExpired, () => initialSaleState);
+      .addCase(sessionExpired, () => initialSaleState)
+      // A payment changes what the sale shows as received/outstanding: copy the server's figures onto the cached sale.
+      .addMatcher(
+        action => [fetchPayments.fulfilled.type, recordPayment.fulfilled.type, updatePayment.fulfilled.type, reversePayment.fulfilled.type].includes(action.type),
+        (state, action: ReturnType<typeof fetchPayments.fulfilled>) => {
+          const { businessId, saleId, history } = action.payload;
+          const order = state.details[saleKey(businessId, saleId)]?.order;
+          if (order) {
+            order.totalReceived = history.totalReceived;
+            order.outstanding = history.outstanding;
+            order.paymentStatus = history.paymentStatus;
+            order.returnedAmount = history.returnedAmount;
+            order.netAmount = history.netAmount;
+            order.refundDue = history.refundDue;
+          }
+          const row = state.byBusiness[businessId]?.items.find(r => r.id === saleId);
+          if (row) {
+            row.totalReceived = history.totalReceived;
+            row.outstanding = history.outstanding;
+            row.paymentStatus = history.paymentStatus;
+          }
+        },
+      );
   },
 });
 

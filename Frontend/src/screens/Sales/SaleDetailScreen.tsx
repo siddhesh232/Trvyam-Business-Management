@@ -44,6 +44,7 @@ export function SaleDetailScreen({ route, navigation }: Props) {
   const { businessId, saleId } = route.params;
   const dispatch = useAppDispatch();
   const canView = useAppSelector(selectCan(businessId, 'ViewSales'));
+  const canPayments = useAppSelector(selectCan(businessId, 'ViewPayments'));
   const entry = useAppSelector(selectSaleDetail(businessId, saleId));
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -161,6 +162,12 @@ export function SaleDetailScreen({ route, navigation }: Props) {
           </>
         ) : null}
       </Card>
+      {canPayments ? (
+        <>
+          <Spacer size="md" />
+          <PrimaryButton title={strings.payments.open} variant="secondary" onPress={() => navigation.navigate('PaymentList', { businessId, saleId })} testID="open-payments" />
+        </>
+      ) : null}
       {order.canEdit || order.canDelete ? <Spacer size="lg" /> : null}
       {order.canEdit ? <PrimaryButton title={strings.sales.edit} variant="secondary" onPress={() => navigation.navigate('SaleForm', { businessId, saleId })} testID="sale-edit" /> : null}
       {order.canEdit && order.canDelete ? <Spacer size="sm" /> : null}

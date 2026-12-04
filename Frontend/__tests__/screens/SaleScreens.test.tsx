@@ -191,4 +191,20 @@ describe('SaleDetailScreen', () => {
     expect(await utils.findByText('This sale has payments. Reverse them before deleting the sale.')).toBeTruthy();
     expect(goBack).not.toHaveBeenCalled();
   });
+
+  it('opens the payment history only for a member who may view payments', async () => {
+    sales.get.mockResolvedValue(order);
+    businesses.myPermissions.mockResolvedValue(perms('ViewSales', 'ViewPayments'));
+    const navigate = jest.fn();
+    const utils = renderWithStore(<SaleDetailScreen {...detailProps({ navigate })} />, memberState('ViewSales', 'ViewPayments'));
+    fireEvent.press(await utils.findByTestId('open-payments'));
+    expect(navigate).toHaveBeenCalledWith('PaymentList', { businessId: 7, saleId: 11 });
+  });
+
+  it('hides the payments entry without ViewPayments', async () => {
+    sales.get.mockResolvedValue(order);
+    const utils = renderWithStore(<SaleDetailScreen {...detailProps()} />, memberState('ViewSales'));
+    await utils.findByTestId('sale-summary');
+    expect(utils.queryByTestId('open-payments')).toBeNull();
+  });
 });
