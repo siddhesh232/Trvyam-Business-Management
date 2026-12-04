@@ -154,12 +154,22 @@ Starts from `64494e1` (docs, green on `e0723b9`, 363 tests). Scope: React Native
 ## Verification and its limits
 Same gate as before: `tsc --noEmit`, `eslint --max-warnings 0`, full Jest (23 new tests, no `act` warnings), Android and iOS JS bundles, then Mobile CI (Jest job and Android release build, both green). **Not verified:** no screen has been run on a device or emulator; iOS native is not built by CI.
 
-## Remaining work (as of `2b2369a`)
+## Returns (slice 9 of this log, 5 Dec 2026)
+
+| # | Commit | Slice | Jest tests | Mobile CI |
+|---|--------|-------|-----------:|-----------|
+| 9 | `a38c16f` | Sales returns: list per sale, Admin records a return | 405 | green, run 47409410494 |
+
+- **List**: sale detail -> Returns (anyone who can open the sale, since the API needs `ViewSales`). Each return shows date, who recorded it, reason, lines, the server's taxable / GST / total and the credit-note number when one was issued.
+- **Record** (Admin only): date (text, like the other forms), optional reason (max 300) and a quantity per sale line (blank = not returned, up to 3 decimals). The client does not know how much is left to return or any amount; the server's refusal ("only N left to return", date before the sale) is shown on the form.
+- **Store**: new `return` slice (list per sale); the new return is put on top, and the sale detail and list refetch on focus, so returned / net / refund figures come from the server. Cleared on sign-out, password change and session expiry.
+- Not done: no return detail screen (the list shows everything), no date picker.
+
+## Remaining work (as of `a38c16f`)
 1. Invoice PDF download/share (needs native libraries, see above).
-2. **Returns** (2): list and create per sale (Admin).
-3. **Adjustments** (3): list, create, delete.
-4. **Audit log** (1): Admin list with filters.
-5. **Profile** (1): Admin edit via `PUT /me`.
+2. **Adjustments** (3): list, create, delete.
+3. **Audit log** (1): Admin list with filters.
+4. **Profile** (1): Admin edit via `PUT /me`.
 Plus the polish and open decisions listed in the previous section.
 
 ## Security note
