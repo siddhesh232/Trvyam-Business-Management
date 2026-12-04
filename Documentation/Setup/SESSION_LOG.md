@@ -128,3 +128,39 @@ Polish and risk: date-range filters (API supports `from`/`to`) on Sales, Expense
 
 ## Security note
 The GitHub token was pasted into the chat again and used per command only (`http.extraHeader`, never written to config or a file; checked after the push). Revoke it and use a fresh short-lived one next time.
+
+---
+
+# Continuation: Invoices (5 Dec 2026)
+
+Starts from `64494e1` (docs, green on `e0723b9`, 363 tests). Scope: React Native app in `Frontend/`; backend not changed.
+
+| # | Commit | Slice | Jest tests | Mobile CI |
+|---|--------|-------|-----------:|-----------|
+| 8 | `2b2369a` | Invoices: list, detail, issue from a sale, cancel with reason | 386 | green, run 47405013075 |
+
+## What was built
+- **List** (business screen -> Invoices, needs `ViewInvoices`): search by invoice number or customer, All / Issued / Cancelled chips, paging, refetch on focus. No list request without the permission.
+- **Detail**: number, status, who issued it, place of supply, the frozen seller and buyer, lines (HSN, quantity, price, discount, GST rate) and totals. All figures come from the server's snapshot. Same-state invoices show CGST and SGST, inter-state ones show IGST. A cancelled invoice shows its reason. A button opens the sale it belongs to.
+- **Issue**: on the sale detail, "Issue invoice" for members with `GenerateInvoices` and a sale with no invoice. It asks for confirmation (it locks the sale), then opens the new invoice. Server refusals (for example the business has no GSTIN yet) show on the sale screen.
+- **View invoice** appears on the sale detail when the sale has an invoice and the member has `ViewInvoices`.
+- **Cancel** (Admin only, Issued tax invoices only): reuses `ReasonDialog`; a server refusal (for example credit notes exist) shows inside the dialog.
+- **Store**: new `invoice` slice (list per business, detail per business and id). Issuing sets the cached sale's `invoiceId` and turns off `canEdit` / `canDelete`; cancelling clears `invoiceId`. The sale detail refetches on focus so the server's `canEdit` / `canDelete` replace that guess. Cleared on sign-out, password change and session expiry.
+
+## Not done in this slice
+- **PDF download / share.** The endpoint needs the bearer token and the app has no file or share library. It needs a native dependency (a file-download library plus a share one), so it is its own slice: add the libraries, confirm the Android release build and autolinking, and note that it cannot be run on a device here.
+- Date-range filter on the invoice list (the API supports `from` / `to`).
+
+## Verification and its limits
+Same gate as before: `tsc --noEmit`, `eslint --max-warnings 0`, full Jest (23 new tests, no `act` warnings), Android and iOS JS bundles, then Mobile CI (Jest job and Android release build, both green). **Not verified:** no screen has been run on a device or emulator; iOS native is not built by CI.
+
+## Remaining work (as of `2b2369a`)
+1. Invoice PDF download/share (needs native libraries, see above).
+2. **Returns** (2): list and create per sale (Admin).
+3. **Adjustments** (3): list, create, delete.
+4. **Audit log** (1): Admin list with filters.
+5. **Profile** (1): Admin edit via `PUT /me`.
+Plus the polish and open decisions listed in the previous section.
+
+## Security note
+The GitHub token was pasted into the chat again and used per command only (`http.extraHeader`, never written to config or a file; checked after the push). Revoke it and use a fresh short-lived one next time.
