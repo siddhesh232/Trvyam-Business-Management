@@ -70,3 +70,47 @@ Docs-only commits (`d7a79f0`, `94aacf2`, and the one that adds this file) only t
 
 ## Security note
 A GitHub personal access token was pasted into the chat to allow pushes. It was used per command only (never written to a file or git config). **Revoke it** in GitHub settings once you are done, and create a fresh short-lived one for the next session.
+
+---
+
+# Continuation: Sales module (4 Dec 2026)
+
+Starts from `353c37f` (docs, green on `31b2126`, 244 tests). Scope: React Native app in `Frontend/`; backend not changed.
+
+| # | Commit | Slice | Jest tests | Mobile CI |
+|---|--------|-------|-----------:|-----------|
+| 5 | `78c1bcb` | Sales list + detail (read-only, `ViewSales`) | 261 | green, run 47164729590 |
+| 6 | `0bbc3a3` | Sales create, edit, delete | 315 | green, run 47288722757 |
+
+## What was built
+- **List** (business screen -> Sales): search by customer name or mobile, Unpaid / Part paid / Paid chips, paging, refetch on focus. A member with only `AddSales` sees just the New sale button; no list request is made.
+- **Detail**: customer, date, who entered it, lines (quantity, price, discount, GST), the server's totals, received and outstanding, return figures only when something was returned. Edit and Delete show only when the server's `canEdit` / `canDelete` are true; delete asks for confirmation and shows the server's refusal (payments, invoice, returns).
+- **Create**: customer picker (search with `ViewCustomers`, find-or-create by mobile with `AddCustomers`), catalogue product picker (`ViewProducts`), per-line quantity and discount, order discount, date. The Admin also gets a per-line price override; members never send one.
+- **Edit**: lines come from the saved sale (the names on the sale, so a product that has left the catalogue still shows). The customer is fixed.
+- **Money**: the client calculates nothing. The form says totals are calculated when you save; the saved sale is shown with the server's figures.
+- **Dashboard** on the business screen now refetches whenever it regains focus, so sales and expense figures are not stale after returning.
+
+## Findings worth knowing
+- The server stores each line's discount as the item discount plus that line's share of the order discount, and the split is not in the API. The edit form therefore puts the combined discount on each line and starts the order discount at 0. Saving gives the same taxable values and totals; only the item/order split is lost. The form says so.
+- On edit the Admin's form keeps the sold price as the override, so an old price is not silently moved to today's catalogue price. A member's edit is re-priced by the server at the current catalogue price (the form says so), because members cannot send a price.
+- A sale's product and customer pickers use existing endpoints that need `ViewProducts` and `ViewCustomers` / `AddCustomers`. A member with `AddSales` but none of those can open the form but cannot pick anything; the form explains this. See "Open decisions" below.
+- Pickers keep their results in local state so a search does not overwrite the Customers or Products lists in the store.
+
+## Bug / behaviour fixes
+- Business screen: the dashboard loaded only on mount; it now loads on focus.
+
+## Verification and its limits
+Same gate as before: `tsc --noEmit`, `eslint --max-warnings 0`, full Jest, Android and iOS JS bundles, then Mobile CI (Jest job + Android release build). **Not verified:** no screen has been run on a device or emulator (layout, keyboard, real navigation); iOS native is not built by CI.
+
+## Open decisions (for the owner)
+1. Should a member who may add sales but has no `ViewProducts` / `ViewCustomers` / `AddCustomers` be able to create one? Today the app cannot let them pick a product or customer. A sales-specific catalogue/customer lookup on the backend, or granting those permissions together with `AddSales`, would settle it.
+2. Sales have no date-range filter in the UI yet (the API supports `from` / `to`), and there is no date picker (text field, as in Expenses).
+
+## Next steps (suggested order)
+1. Payments: history, record, reverse with reason.
+2. Invoices: view, PDF download/share, cancel. Returns (Admin).
+3. Reports, Adjustments, Audit log (Admin).
+4. Profile polish (Admin profile edit via `PUT /me`).
+
+## Security note
+The GitHub token was pasted into the chat again and used per command only (`http.extraHeader`, never written to config or a file; checked after the push). Revoke it and use a fresh short-lived one next time.

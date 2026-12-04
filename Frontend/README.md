@@ -25,7 +25,7 @@ There is **no hard-coded production URL**; the only fallback is the Android-emul
 src/components/{common,buttons,inputs,cards,modals,loaders,feature-specific}   one component per file
 src/constants/   colors, dimensions, strings, apiEndpoints, appConstants
 src/navigation/  AppNavigator (session-driven), AuthNavigator, MainNavigator, ProfileNavigator, types
-src/screens/     Splash, Authentication, Dashboard, Business, BusinessAdmin, Customers, Expenses, Members, Products, Profile, Settings (+ Sales, Reports folders reserved)
+src/screens/     Splash, Authentication, Dashboard, Business, BusinessAdmin, Customers, Expenses, Members, Products, Profile, Sales, Settings (+ Reports folder reserved)
 src/store/       reducers/ (RTK slices), actions/ (thunks), selectors/, store.ts, hooks.ts
 src/theme/       theme, typography, spacing, shadows
 src/utils/       apiClient, validation (zod), formatters (Indian number format), dateUtils, helpers, storage (Keychain)
