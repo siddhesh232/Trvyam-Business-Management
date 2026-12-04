@@ -81,6 +81,7 @@ Starts from `353c37f` (docs, green on `31b2126`, 244 tests). Scope: React Native
 |---|--------|-------|-----------:|-----------|
 | 5 | `78c1bcb` | Sales list + detail (read-only, `ViewSales`) | 261 | green, run 47164729590 |
 | 6 | `0bbc3a3` | Sales create, edit, delete | 315 | green, run 47288722757 |
+| 7 | `e0723b9` | Payments: history, record, edit, reverse with reason | 363 | green, run 47295734504 |
 
 ## What was built
 - **List** (business screen -> Sales): search by customer name or mobile, Unpaid / Part paid / Paid chips, paging, refetch on focus. A member with only `AddSales` sees just the New sale button; no list request is made.
@@ -89,6 +90,15 @@ Starts from `353c37f` (docs, green on `31b2126`, 244 tests). Scope: React Native
 - **Edit**: lines come from the saved sale (the names on the sale, so a product that has left the catalogue still shows). The customer is fixed.
 - **Money**: the client calculates nothing. The form says totals are calculated when you save; the saved sale is shown with the server's figures.
 - **Dashboard** on the business screen now refetches whenever it regains focus, so sales and expense figures are not stale after returning.
+
+## Payments (slice 7 of this continuation)
+- **Sale detail** gets a "Payments" button for members with `ViewPayments`.
+- **History screen**: server figures for amount due (after returns), received, outstanding and status; refund due when reported. Each payment shows amount, mode, date, who received it, reference and notes. Reversed payments stay in the list with who reversed them and why.
+- **Record / edit form**: amount, date, mode chips (Cash, UPI, Bank transfer, Cheque, Card, Other), reference, notes. The amount starts from the server's outstanding figure. Overpayment is the server's call; its message (with the maximum) is shown on the form. A server date error appears under the date field.
+- **Reverse**: reusable `ReasonDialog` (reason required, trimmed, max 300). A server refusal shows inside the dialog. The same dialog will serve "cancel invoice".
+- **Rules mirrored**: Record button only with `RecordPayments` and something outstanding; Edit and Reverse only where the payment's `canEdit` / `canReverse` are true.
+- **Store**: new `payment` slice (history per sale, replaced by whatever the server returns). A payment action also copies the server's received / outstanding / status / return figures onto the cached sale and its list row, so Sales screens are never stale. Nothing is calculated on the client. Cleared on sign-out, password change and session expiry.
+- Tests: 363 in total (48 new), no `act` warnings in the new suites.
 
 ## Findings worth knowing
 - The server stores each line's discount as the item discount plus that line's share of the order discount, and the split is not in the API. The edit form therefore puts the combined discount on each line and starts the order discount at 0. Saving gives the same taxable values and totals; only the item/order split is lost. The form says so.
@@ -106,11 +116,15 @@ Same gate as before: `tsc --noEmit`, `eslint --max-warnings 0`, full Jest, Andro
 1. Should a member who may add sales but has no `ViewProducts` / `ViewCustomers` / `AddCustomers` be able to create one? Today the app cannot let them pick a product or customer. A sales-specific catalogue/customer lookup on the backend, or granting those permissions together with `AddSales`, would settle it.
 2. Sales have no date-range filter in the UI yet (the API supports `from` / `to`), and there is no date picker (text field, as in Expenses).
 
-## Next steps (suggested order)
-1. Payments: history, record, reverse with reason.
-2. Invoices: view, PDF download/share, cancel. Returns (Admin).
-3. Reports, Adjustments, Audit log (Admin).
-4. Profile polish (Admin profile edit via `PUT /me`).
+## Remaining work (as of `e0723b9`)
+Backend endpoints not yet used by the app:
+1. **Invoices** (5): issue for a sale, list, detail, PDF download/share, cancel with reason (reuse `ReasonDialog`).
+2. **Returns** (2): list and create per sale (Admin).
+3. **Adjustments** (3): list, create, delete.
+4. **Audit log** (1): Admin list with filters.
+5. **Profile** (1): Admin edit via `PUT /me`.
+Reports: no dedicated report endpoint exists; the dashboards already cover the figures. Confirm with the owner whether a separate Reports screen is wanted.
+Polish and risk: date-range filters (API supports `from`/`to`) on Sales, Expenses, member-wise totals; a date picker (forms use text fields); **device/emulator testing of every screen (never done)**; iOS native build (needs a Mac); bundle ID and QuestPDF licence questions; the Sales permission gap above.
 
 ## Security note
 The GitHub token was pasted into the chat again and used per command only (`http.extraHeader`, never written to config or a file; checked after the push). Revoke it and use a fresh short-lived one next time.
