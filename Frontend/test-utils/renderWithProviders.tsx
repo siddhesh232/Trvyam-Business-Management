@@ -13,6 +13,7 @@ import { initialInvoiceState } from '../src/store/reducers/invoiceReducer';
 import { initialMemberState } from '../src/store/reducers/memberReducer';
 import { initialPaymentState } from '../src/store/reducers/paymentReducer';
 import { initialProductState } from '../src/store/reducers/productReducer';
+import { initialReturnState } from '../src/store/reducers/returnReducer';
 import { initialSaleState } from '../src/store/reducers/saleReducer';
 import type { UserDto } from '../src/types/api';
 
@@ -30,6 +31,7 @@ export function stateFor(user: UserDto | null, overrides: Partial<RootState> = {
     member: initialMemberState,
     payment: initialPaymentState,
     product: initialProductState,
+    return: initialReturnState,
     sale: initialSaleState,
     ...overrides,
   };

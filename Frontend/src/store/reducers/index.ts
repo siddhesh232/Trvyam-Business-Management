@@ -8,7 +8,8 @@ import invoice from './invoiceReducer';
 import member from './memberReducer';
 import payment from './paymentReducer';
 import product from './productReducer';
+import returns from './returnReducer';
 import sale from './saleReducer';
 
-export const rootReducer = combineReducers({ auth, business, customer, dashboard, expense, invoice, member, payment, product, sale });
+export const rootReducer = combineReducers({ auth, business, customer, dashboard, expense, invoice, member, payment, product, return: returns, sale });
 export type RootState = ReturnType<typeof rootReducer>;

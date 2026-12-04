@@ -198,6 +198,8 @@ export function SaleDetailScreen({ route, navigation }: Props) {
           <PrimaryButton title={strings.payments.open} variant="secondary" onPress={() => navigation.navigate('PaymentList', { businessId, saleId })} testID="open-payments" />
         </>
       ) : null}
+      <Spacer size="sm" />
+      <PrimaryButton title={strings.returns.open} variant="secondary" onPress={() => navigation.navigate('ReturnList', { businessId, saleId })} testID="open-returns" />
       {order.invoiceId && canViewInvoices ? (
         <>
           <Spacer size="sm" />

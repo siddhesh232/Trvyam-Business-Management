@@ -628,3 +628,34 @@ export interface Invoice {
 export interface CancelInvoiceRequest {
   reason: string;
 }
+
+export interface SalesReturnItem {
+  salesOrderItemId: number;
+  productName: string;
+  quantity: number;
+  taxableAmount: number;
+  gstAmount: number;
+}
+
+/** `creditNoteId` is set when the sale had an issued tax invoice: the server issues a credit note automatically. */
+export interface SalesReturn {
+  id: number;
+  salesOrderId: number;
+  returnDate: string;
+  taxableAmount: number;
+  gstAmount: number;
+  totalAmount: number;
+  reason: string | null;
+  status: string;
+  createdByName: string;
+  createdAt: string;
+  items: SalesReturnItem[];
+  creditNoteId: number | null;
+  creditNoteNumber: string | null;
+}
+
+export interface CreateReturnRequest {
+  returnDate: string;
+  reason: string | null;
+  items: { salesOrderItemId: number; quantity: number }[];
+}
