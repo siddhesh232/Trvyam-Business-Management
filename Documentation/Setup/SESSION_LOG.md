@@ -165,11 +165,23 @@ Same gate as before: `tsc --noEmit`, `eslint --max-warnings 0`, full Jest (23 ne
 - **Store**: new `return` slice (list per sale); the new return is put on top, and the sale detail and list refetch on focus, so returned / net / refund figures come from the server. Cleared on sign-out, password change and session expiry.
 - Not done: no return detail screen (the list shows everything), no date picker.
 
-## Remaining work (as of `a38c16f`)
+## Adjustments (slice 10 of this log, 5 Dec 2026)
+
+| # | Commit | Slice | Jest tests | Mobile CI |
+|---|--------|-------|-----------:|-----------|
+| 10 | `cfc40dc` | Adjustments: list, add, delete (Admin) | 432 | green, run 47412572070 |
+
+- **Entry**: a row in the Admin card on the business screen (Admin only). The API is Admin only, so members see a lock message and no request is made.
+- **List**: description, type, date, effect on profit, who entered it, and the server's signed amount (+ green, - red). Paging, refetch on focus.
+- **Add**: type chips (Other income / Loss / Adjustment), effect on profit, amount (up to 2 decimals), date (text), description (required, max 400). Other income is always "increases profit" and a loss always "decreases profit", which the server enforces; the form fixes the choice and says so. Only "Adjustment" lets you pick. Server field errors show under the field, other refusals on the form.
+- **Delete**: confirmation first; the server keeps the record for audit but stops counting it. A failed delete keeps the row and shows the message.
+- **Store**: new `adjustment` slice (list per business). Cleared on sign-out, password change and session expiry. The business dashboard already refetches on focus, so profit figures follow.
+- Not done: no date-range filter (the API supports `from` / `to`), no edit (the API has no update endpoint).
+
+## Remaining work (as of `cfc40dc`)
 1. Invoice PDF download/share (needs native libraries, see above).
-2. **Adjustments** (3): list, create, delete.
-3. **Audit log** (1): Admin list with filters.
-4. **Profile** (1): Admin edit via `PUT /me`.
+2. **Audit log** (1): Admin list with filters.
+3. **Profile** (1): Admin edit via `PUT /me`.
 Plus the polish and open decisions listed in the previous section.
 
 ## Security note
