@@ -1,4 +1,5 @@
 import { combineReducers } from '@reduxjs/toolkit';
+import adjustment from './adjustmentReducer';
 import auth from './authReducer';
 import business from './businessReducer';
 import customer from './customerReducer';
@@ -11,5 +12,5 @@ import product from './productReducer';
 import returns from './returnReducer';
 import sale from './saleReducer';
 
-export const rootReducer = combineReducers({ auth, business, customer, dashboard, expense, invoice, member, payment, product, return: returns, sale });
+export const rootReducer = combineReducers({ adjustment, auth, business, customer, dashboard, expense, invoice, member, payment, product, return: returns, sale });
 export type RootState = ReturnType<typeof rootReducer>;

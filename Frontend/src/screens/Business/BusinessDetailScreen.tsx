@@ -99,7 +99,7 @@ export function BusinessDetailScreen({ route, navigation }: Props) {
       <RequireAdmin>
         <SectionHeader title={strings.businessAdmin.administration} />
       </RequireAdmin>
-      <BusinessAdminCard onEdit={() => navigation.navigate('BusinessForm', { businessId })} onTeam={() => navigation.navigate('BusinessTeam', { businessId })} />
+      <BusinessAdminCard onEdit={() => navigation.navigate('BusinessForm', { businessId })} onTeam={() => navigation.navigate('BusinessTeam', { businessId })} onAdjustments={() => navigation.navigate('AdjustmentList', { businessId, name: detail?.name })} />
 
       <SectionHeader title={strings.business.figures} />
       <View style={styles.chips}>

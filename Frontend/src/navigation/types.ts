@@ -24,6 +24,8 @@ export type BusinessStackParamList = {
   SaleForm: { businessId: number; saleId?: number };
   PaymentList: { businessId: number; saleId: number };
   PaymentForm: { businessId: number; saleId: number; paymentId?: number };
+  AdjustmentList: { businessId: number; name?: string };
+  AdjustmentForm: { businessId: number };
   ReturnList: { businessId: number; saleId: number };
   ReturnForm: { businessId: number; saleId: number };
   InvoiceList: { businessId: number; name?: string };

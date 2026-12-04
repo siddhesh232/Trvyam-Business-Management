@@ -11,10 +11,11 @@ import { RequireAdmin } from './RequireAdmin';
 interface BusinessAdminCardProps {
   onEdit: () => void;
   onTeam: () => void;
+  onAdjustments?: () => void;
 }
 
 /** Admin-only entry points for managing one business. */
-export function BusinessAdminCard({ onEdit, onTeam }: BusinessAdminCardProps) {
+export function BusinessAdminCard({ onEdit, onTeam, onAdjustments }: BusinessAdminCardProps) {
   return (
     <RequireAdmin>
       <Card testID="business-admin">
@@ -34,6 +35,20 @@ export function BusinessAdminCard({ onEdit, onTeam }: BusinessAdminCardProps) {
           </View>
           <Icon name="chevronRight" size={20} color={colors.textMuted} />
         </Pressable>
+        {onAdjustments ? (
+          <>
+            <View style={styles.divider} />
+            <Pressable testID="manage-adjustments" accessibilityRole="button" onPress={onAdjustments} style={styles.row}>
+              <View style={styles.flex}>
+                <AppText variant="bodyStrong">{strings.adjustments.title}</AppText>
+                <AppText variant="caption" color="textMuted">
+                  {strings.adjustments.hint}
+                </AppText>
+              </View>
+              <Icon name="chevronRight" size={20} color={colors.textMuted} />
+            </Pressable>
+          </>
+        ) : null}
       </Card>
     </RequireAdmin>
   );

@@ -4,6 +4,7 @@ import { Provider } from 'react-redux';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { createAppStore } from '../src/store/store';
 import type { RootState } from '../src/store/reducers';
+import { initialAdjustmentState } from '../src/store/reducers/adjustmentReducer';
 import { initialAuthState } from '../src/store/reducers/authReducer';
 import { initialBusinessState } from '../src/store/reducers/businessReducer';
 import { initialCustomerState } from '../src/store/reducers/customerReducer';
@@ -22,6 +23,7 @@ export const memberUser: UserDto = { id: 2, name: 'Asha Member', username: 'asha
 
 export function stateFor(user: UserDto | null, overrides: Partial<RootState> = {}): RootState {
   return {
+    adjustment: initialAdjustmentState,
     auth: { ...initialAuthState, status: user ? 'authenticated' : 'unauthenticated', user, accessToken: user ? 'access-token' : null },
     business: initialBusinessState,
     customer: initialCustomerState,

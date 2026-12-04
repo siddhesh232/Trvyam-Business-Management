@@ -659,3 +659,29 @@ export interface CreateReturnRequest {
   reason: string | null;
   items: { salesOrderItemId: number; quantity: number }[];
 }
+
+export const ADJUSTMENT_TYPES = ['OtherIncome', 'Loss', 'Adjustment'] as const;
+export type AdjustmentType = (typeof ADJUSTMENT_TYPES)[number];
+export type AdjustmentDirection = 'IncreasesProfit' | 'DecreasesProfit';
+
+export interface Adjustment {
+  id: number;
+  businessId: number;
+  adjustmentDate: string;
+  type: AdjustmentType;
+  direction: AdjustmentDirection;
+  amount: number;
+  /** Positive when it increases profit, negative when it decreases it (the server's figure). */
+  signedAmount: number;
+  description: string;
+  createdByName: string;
+  createdAt: string;
+}
+
+export interface CreateAdjustmentRequest {
+  adjustmentDate: string;
+  type: AdjustmentType;
+  direction: AdjustmentDirection;
+  amount: number;
+  description: string;
+}
