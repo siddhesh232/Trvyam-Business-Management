@@ -9,6 +9,7 @@ import { initialBusinessState } from '../src/store/reducers/businessReducer';
 import { initialCustomerState } from '../src/store/reducers/customerReducer';
 import { initialDashboardState } from '../src/store/reducers/dashboardReducer';
 import { initialExpenseState } from '../src/store/reducers/expenseReducer';
+import { initialInvoiceState } from '../src/store/reducers/invoiceReducer';
 import { initialMemberState } from '../src/store/reducers/memberReducer';
 import { initialPaymentState } from '../src/store/reducers/paymentReducer';
 import { initialProductState } from '../src/store/reducers/productReducer';
@@ -25,6 +26,7 @@ export function stateFor(user: UserDto | null, overrides: Partial<RootState> = {
     customer: initialCustomerState,
     dashboard: initialDashboardState,
     expense: initialExpenseState,
+    invoice: initialInvoiceState,
     member: initialMemberState,
     payment: initialPaymentState,
     product: initialProductState,

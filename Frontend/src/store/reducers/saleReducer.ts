@@ -1,6 +1,7 @@
 import { createSlice } from '@reduxjs/toolkit';
 import type { SalesListItem, SalesOrder } from '../../types/api';
 import { changePassword, logout } from '../actions/authActions';
+import { cancelInvoice, issueInvoice } from '../actions/invoiceActions';
 import { fetchPayments, recordPayment, reversePayment, updatePayment } from '../actions/paymentActions';
 import { createSale, deleteSale, fetchSale, fetchSales, updateSale } from '../actions/salesActions';
 import type { SerializedError } from '../types';
@@ -89,6 +90,21 @@ const saleSlice = createSlice({
         if (entry && entry.items.some(s => s.id === id)) {
           entry.items = entry.items.filter(s => s.id !== id);
           entry.total = Math.max(0, entry.total - 1);
+        }
+      })
+      // Issuing an invoice locks the sale; cancelling frees it again. The detail screen refetches on focus for the server's canEdit/canDelete.
+      .addCase(issueInvoice.fulfilled, (state, action) => {
+        const order = state.details[saleKey(action.payload.businessId, action.payload.salesOrderId)]?.order;
+        if (order) {
+          order.invoiceId = action.payload.id;
+          order.canEdit = false;
+          order.canDelete = false;
+        }
+      })
+      .addCase(cancelInvoice.fulfilled, (state, action) => {
+        const order = state.details[saleKey(action.payload.businessId, action.payload.salesOrderId)]?.order;
+        if (order && order.invoiceId === action.payload.id) {
+          order.invoiceId = null;
         }
       })
       // Never keep one user's data around for the next sign-in.

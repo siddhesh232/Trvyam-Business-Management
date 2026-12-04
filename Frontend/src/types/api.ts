@@ -543,3 +543,88 @@ export interface SavePaymentRequest {
 export interface ReversePaymentRequest {
   reason: string;
 }
+
+export type InvoiceStatus = 'Issued' | 'Cancelled' | 'Amended';
+
+export interface InvoiceParty {
+  name: string;
+  gstin: string | null;
+  address: string | null;
+  stateCode: string | null;
+  mobile: string | null;
+}
+
+export interface InvoiceLine {
+  no: number;
+  description: string;
+  hsn: string | null;
+  quantity: number;
+  unit: string;
+  unitPrice: number;
+  discount: number;
+  taxable: number;
+  gstRate: number;
+  cgst: number;
+  sgst: number;
+  igst: number;
+  total: number;
+}
+
+/** Frozen copy of everything printed on the invoice; later edits to the business, customer or catalogue never change it. */
+export interface InvoiceSnapshot {
+  docTitle: string;
+  invoiceNumber: string;
+  invoiceDate: string;
+  seller: InvoiceParty;
+  buyer: InvoiceParty;
+  placeOfSupplyState: string | null;
+  isInterState: boolean;
+  lines: InvoiceLine[];
+  subtotal: number;
+  totalDiscount: number;
+  taxable: number;
+  cgst: number;
+  sgst: number;
+  igst: number;
+  grandTotal: number;
+  salesOrderId: number;
+  orderDate: string;
+  originalInvoiceNumber: string | null;
+}
+
+export interface InvoiceListItem {
+  id: number;
+  invoiceNumber: string;
+  invoiceDate: string;
+  docType: string;
+  status: InvoiceStatus;
+  salesOrderId: number;
+  customerName: string;
+  grandTotal: number;
+}
+
+export interface Invoice {
+  id: number;
+  businessId: number;
+  docType: string;
+  invoiceNumber: string;
+  invoiceDate: string;
+  financialYear: string;
+  status: InvoiceStatus;
+  isInterState: boolean;
+  taxableAmount: number;
+  cgst: number;
+  sgst: number;
+  igst: number;
+  grandTotal: number;
+  salesOrderId: number;
+  originalInvoiceId: number | null;
+  cancelReason: string | null;
+  issuedAt: string;
+  issuedByName: string;
+  snapshot: InvoiceSnapshot;
+}
+
+export interface CancelInvoiceRequest {
+  reason: string;
+}

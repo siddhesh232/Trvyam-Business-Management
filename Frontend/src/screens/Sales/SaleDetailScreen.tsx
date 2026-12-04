@@ -1,6 +1,7 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { useFocusEffect } from '@react-navigation/native';
 import { Card } from '../../components/cards/Card';
 import { AppText } from '../../components/common/AppText';
 import { Badge } from '../../components/common/Badge';
@@ -16,6 +17,7 @@ import { colors } from '../../constants/colors';
 import { strings } from '../../constants/strings';
 import type { BusinessStackParamList } from '../../navigation/types';
 import { fetchPermissions } from '../../store/actions/businessActions';
+import { issueInvoice } from '../../store/actions/invoiceActions';
 import { deleteSale, fetchSale } from '../../store/actions/salesActions';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { selectCan } from '../../store/selectors/businessSelectors';
@@ -45,10 +47,14 @@ export function SaleDetailScreen({ route, navigation }: Props) {
   const dispatch = useAppDispatch();
   const canView = useAppSelector(selectCan(businessId, 'ViewSales'));
   const canPayments = useAppSelector(selectCan(businessId, 'ViewPayments'));
+  const canViewInvoices = useAppSelector(selectCan(businessId, 'ViewInvoices'));
+  const canIssue = useAppSelector(selectCan(businessId, 'GenerateInvoices'));
   const entry = useAppSelector(selectSaleDetail(businessId, saleId));
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [confirmIssue, setConfirmIssue] = useState(false);
+  const [issuing, setIssuing] = useState(false);
 
   useEffect(() => {
     dispatch(fetchPermissions(businessId));
@@ -63,6 +69,30 @@ export function SaleDetailScreen({ route, navigation }: Props) {
   useEffect(() => {
     load();
   }, [load]);
+
+  // An invoice issued or cancelled elsewhere changes whether the sale can be edited: refetch when coming back. The first load is the effect above.
+  const latest = useRef({ status: entry?.status, load });
+  latest.current = { status: entry?.status, load };
+  useFocusEffect(
+    useCallback(() => {
+      if (latest.current.status === 'succeeded') {
+        latest.current.load();
+      }
+    }, []),
+  );
+
+  const onIssue = async () => {
+    setIssuing(true);
+    setActionError(null);
+    const result = await dispatch(issueInvoice({ businessId, saleId }));
+    setIssuing(false);
+    setConfirmIssue(false);
+    if (issueInvoice.fulfilled.match(result)) {
+      navigation.navigate('InvoiceDetail', { businessId, invoiceId: result.payload.id });
+      return;
+    }
+    setActionError(('payload' in result && result.payload?.message) || strings.common.somethingWrong);
+  };
 
   const onDelete = async () => {
     setDeleting(true);
@@ -168,10 +198,23 @@ export function SaleDetailScreen({ route, navigation }: Props) {
           <PrimaryButton title={strings.payments.open} variant="secondary" onPress={() => navigation.navigate('PaymentList', { businessId, saleId })} testID="open-payments" />
         </>
       ) : null}
+      {order.invoiceId && canViewInvoices ? (
+        <>
+          <Spacer size="sm" />
+          <PrimaryButton title={strings.invoices.view} variant="secondary" onPress={() => navigation.navigate('InvoiceDetail', { businessId, invoiceId: order.invoiceId as number })} testID="sale-view-invoice" />
+        </>
+      ) : null}
+      {!order.invoiceId && canIssue ? (
+        <>
+          <Spacer size="sm" />
+          <PrimaryButton title={strings.invoices.issue} variant="secondary" onPress={() => setConfirmIssue(true)} testID="sale-issue-invoice" />
+        </>
+      ) : null}
       {order.canEdit || order.canDelete ? <Spacer size="lg" /> : null}
       {order.canEdit ? <PrimaryButton title={strings.sales.edit} variant="secondary" onPress={() => navigation.navigate('SaleForm', { businessId, saleId })} testID="sale-edit" /> : null}
       {order.canEdit && order.canDelete ? <Spacer size="sm" /> : null}
       {order.canDelete ? <PrimaryButton title={strings.sales.delete} variant="ghost" onPress={() => setConfirmDelete(true)} testID="sale-delete" /> : null}
+      <ConfirmDialog visible={confirmIssue} title={strings.invoices.issueTitle} message={strings.invoices.issueBody} confirmLabel={strings.invoices.issue} loading={issuing} onConfirm={onIssue} onCancel={() => setConfirmIssue(false)} />
       <ConfirmDialog visible={confirmDelete} title={strings.sales.deleteTitle} message={strings.sales.deleteBody} confirmLabel={strings.sales.delete} destructive loading={deleting} onConfirm={onDelete} onCancel={() => setConfirmDelete(false)} />
     </ScreenContainer>
   );

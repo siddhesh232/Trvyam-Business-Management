@@ -22,15 +22,17 @@ interface BusinessModulesCardProps {
   onOpenCatalog?: () => void;
   onOpenCustomers?: () => void;
   onOpenSales?: () => void;
+  onOpenInvoices?: () => void;
 }
 
 /** Entry points to the business modules. Rows appear only for what the caller may use (the API still enforces it). */
-export function BusinessModulesCard({ businessId, onOpenExpenses, onOpenCatalog, onOpenCustomers, onOpenSales }: BusinessModulesCardProps) {
+export function BusinessModulesCard({ businessId, onOpenExpenses, onOpenCatalog, onOpenCustomers, onOpenSales, onOpenInvoices }: BusinessModulesCardProps) {
   const canExpenses = useAppSelector(selectCanAny(businessId, EXPENSE_ENTRY_PERMISSIONS));
   const canCatalog = useAppSelector(selectCanAny(businessId, ['ViewProducts']));
   const canCustomers = useAppSelector(selectCanAny(businessId, CUSTOMER_ENTRY_PERMISSIONS));
   const canSales = useAppSelector(selectCanAny(businessId, ['ViewSales']));
-  if (!canExpenses && !(canCatalog && onOpenCatalog) && !(canCustomers && onOpenCustomers) && !(canSales && onOpenSales)) {
+  const canInvoices = useAppSelector(selectCanAny(businessId, ['ViewInvoices']));
+  if (!canExpenses && !(canCatalog && onOpenCatalog) && !(canCustomers && onOpenCustomers) && !(canSales && onOpenSales) && !(canInvoices && onOpenInvoices)) {
     return null;
   }
   return (
@@ -74,6 +76,17 @@ export function BusinessModulesCard({ businessId, onOpenExpenses, onOpenCatalog,
             <AppText variant="bodyStrong">{strings.modules.sales}</AppText>
             <AppText variant="caption" color="textMuted">
               {strings.modules.salesHint}
+            </AppText>
+          </View>
+          <Icon name="chevronRight" size={20} color={colors.textMuted} />
+        </Pressable>
+      ) : null}
+      {canInvoices && onOpenInvoices ? (
+        <Pressable testID="open-invoices" accessibilityRole="button" accessibilityLabel={strings.modules.invoices} onPress={onOpenInvoices} style={styles.row}>
+          <View style={styles.text}>
+            <AppText variant="bodyStrong">{strings.modules.invoices}</AppText>
+            <AppText variant="caption" color="textMuted">
+              {strings.modules.invoicesHint}
             </AppText>
           </View>
           <Icon name="chevronRight" size={20} color={colors.textMuted} />
