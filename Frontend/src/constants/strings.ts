@@ -314,6 +314,9 @@ export const strings = {
     cancelBody: 'The number stays in the series as a cancelled invoice. The sale can then be corrected and invoiced again. Please say why.',
     cancelConfirm: 'Cancel invoice',
     originalInvoice: 'Against invoice',
+    sharePdf: 'Share or save PDF',
+    sharePdfFailed: 'The PDF could not be prepared. Check your connection and try again.',
+    sharePdfOpenFailed: 'The PDF was downloaded but could not be shared on this device.',
   },
   customers: {
     title: 'Customers',

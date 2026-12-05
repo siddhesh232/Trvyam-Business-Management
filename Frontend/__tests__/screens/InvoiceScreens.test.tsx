@@ -5,6 +5,7 @@ import { InvoiceDetailScreen } from '../../src/screens/Invoices/InvoiceDetailScr
 import { InvoiceListScreen } from '../../src/screens/Invoices/InvoiceListScreen';
 import { SaleDetailScreen } from '../../src/screens/Sales/SaleDetailScreen';
 import { businessService } from '../../src/services/businessService';
+import { invoiceFileService, PdfShareError } from '../../src/services/invoiceFileService';
 import { invoiceService } from '../../src/services/invoiceService';
 import { salesService } from '../../src/services/salesService';
 import { initialBusinessState } from '../../src/store/reducers/businessReducer';
@@ -18,9 +19,14 @@ jest.mock('@react-navigation/native', () => {
   return { ...actual, useFocusEffect: (cb: () => void) => useEffect(cb, [cb]) };
 });
 jest.mock('../../src/services/invoiceService');
+jest.mock('../../src/services/invoiceFileService', () => {
+  const actual = jest.requireActual('../../src/services/invoiceFileService');
+  return { ...actual, invoiceFileService: { download: jest.fn(), share: jest.fn() } };
+});
 jest.mock('../../src/services/salesService');
 jest.mock('../../src/services/businessService');
 const invoices = invoiceService as jest.Mocked<typeof invoiceService>;
+const files = invoiceFileService as jest.Mocked<typeof invoiceFileService>;
 const sales = salesService as jest.Mocked<typeof salesService>;
 const businesses = businessService as jest.Mocked<typeof businessService>;
 
@@ -50,6 +56,8 @@ const settle = () => act(async () => {});
 
 beforeEach(() => {
   resetMocks(invoices, sales, businesses);
+  files.download.mockReset();
+  files.share.mockReset();
   businesses.myPermissions.mockResolvedValue(perms('ViewInvoices'));
 });
 
@@ -95,6 +103,51 @@ describe('InvoiceListScreen', () => {
 });
 
 describe('InvoiceDetailScreen', () => {
+  describe('PDF', () => {
+    it('downloads the PDF for a viewer and opens the share sheet with the saved file', async () => {
+      invoices.get.mockResolvedValue(invoice);
+      files.download.mockResolvedValue('/cache/INV_26-27_0003.pdf');
+      files.share.mockResolvedValue(undefined);
+      const utils = renderWithStore(<InvoiceDetailScreen {...detailProps()} />, memberState('ViewInvoices'));
+      fireEvent.press(await utils.findByTestId('invoice-share-pdf'));
+      await waitFor(() => expect(files.share).toHaveBeenCalledWith('/cache/INV_26-27_0003.pdf', 'INV/26-27/0003'));
+      expect(files.download).toHaveBeenCalledWith(7, 3, 'INV/26-27/0003');
+      expect(utils.queryByTestId('invoice-share-error')).toBeNull();
+    });
+
+    it('shows a message and no share sheet when the download fails, and allows a retry', async () => {
+      invoices.get.mockResolvedValue(invoice);
+      files.download.mockRejectedValueOnce(new PdfShareError('download', 'offline'));
+      const utils = renderWithStore(<InvoiceDetailScreen {...detailProps()} />, memberState('ViewInvoices'));
+      fireEvent.press(await utils.findByTestId('invoice-share-pdf'));
+      expect(await utils.findByTestId('invoice-share-error')).toBeTruthy();
+      expect(utils.getByText(/could not be prepared/)).toBeTruthy();
+      expect(files.share).not.toHaveBeenCalled();
+      files.download.mockResolvedValue('/cache/a.pdf');
+      files.share.mockResolvedValue(undefined);
+      fireEvent.press(utils.getByTestId('invoice-share-pdf'));
+      await waitFor(() => expect(files.share).toHaveBeenCalledTimes(1));
+      await waitFor(() => expect(utils.queryByTestId('invoice-share-error')).toBeNull());
+    });
+
+    it('says the file was saved but could not be shared when the share sheet fails', async () => {
+      invoices.get.mockResolvedValue(invoice);
+      files.download.mockResolvedValue('/cache/a.pdf');
+      files.share.mockRejectedValue(new PdfShareError('share', 'no app'));
+      const utils = renderWithStore(<InvoiceDetailScreen {...detailProps()} />, memberState('ViewInvoices'));
+      fireEvent.press(await utils.findByTestId('invoice-share-pdf'));
+      expect(await utils.findByText(/could not be shared on this device/)).toBeTruthy();
+    });
+
+    it('does not offer the PDF without ViewInvoices', async () => {
+      businesses.myPermissions.mockResolvedValue(perms());
+      const utils = renderWithStore(<InvoiceDetailScreen {...detailProps()} />, memberState());
+      await settle();
+      expect(utils.queryByTestId('invoice-share-pdf')).toBeNull();
+      expect(files.download).not.toHaveBeenCalled();
+    });
+  });
+
   it('shows the frozen snapshot with the server figures and CGST + SGST for a same-state sale', async () => {
     invoices.get.mockResolvedValue(invoice);
     const utils = renderWithStore(<InvoiceDetailScreen {...detailProps()} />, memberState('ViewInvoices'));

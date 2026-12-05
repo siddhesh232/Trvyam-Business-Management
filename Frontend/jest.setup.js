@@ -22,3 +22,13 @@ jest.mock('react-native-bootsplash', () => ({
   __esModule: true,
   default: { hide: async () => undefined, isVisible: async () => false },
 }));
+
+jest.mock('react-native-blob-util', () => ({
+  __esModule: true,
+  default: { fs: { dirs: { CacheDir: '/cache' }, writeFile: async () => 0 } },
+}));
+
+jest.mock('react-native-share', () => ({
+  __esModule: true,
+  default: { open: async () => ({ success: true }) },
+}));

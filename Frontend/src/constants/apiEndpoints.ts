@@ -35,6 +35,7 @@ export const apiEndpoints = {
   invoices: (businessId: number) => `/businesses/${businessId}/invoices`,
   invoice: (businessId: number, id: number) => `/businesses/${businessId}/invoices/${id}`,
   invoiceCancel: (businessId: number, id: number) => `/businesses/${businessId}/invoices/${id}/cancel`,
+  invoicePdf: (businessId: number, id: number) => `/businesses/${businessId}/invoices/${id}/pdf`,
   allCustomers: '/customers',
   anyCustomer: (id: number) => `/customers/${id}`,
   customers: (businessId: number) => `/businesses/${businessId}/customers`,
