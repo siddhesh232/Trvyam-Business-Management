@@ -210,3 +210,23 @@ Plus the polish and open decisions listed in the previous section.
 
 ## Security note
 The GitHub token was pasted into the chat again and used per command only (`http.extraHeader`, never written to config or a file; checked after the push). Revoke it and use a fresh short-lived one next time.
+
+## Invoice PDF share / save (slice 13 of this log, 5 Dec 2026)
+
+| # | Commit | Slice | Jest tests | Mobile CI |
+|---|--------|-------|-----------:|-----------|
+| 13 | `9190110` | Invoice PDF: download, share or save | 474 | green, run 47482808305 |
+
+- **Entry**: button "Share or save PDF" on the invoice detail, for anyone who can open the invoice (`ViewInvoices`). Works for Issued and Cancelled invoices.
+- **How it works**: `GET /businesses/{id}/invoices/{id}/pdf` goes through the shared `apiClient` as bytes, so the bearer token, the single token refresh and the 401 handling are reused and the token is never handed to another library. The bytes are base64-encoded by a small tested helper (`utils/base64.ts`, Hermes has no `Buffer`), written to the app cache as `<invoice number, made file-safe>.pdf` with `react-native-blob-util`, then opened in the system share sheet with `react-native-share` (the sheet also offers Save to Files / Drive). Cancelling the sheet is not an error.
+- **Errors**: a failed request or write shows "could not be prepared" under the button; a share sheet failure shows "downloaded but could not be shared". The button can be pressed again, and is disabled while working.
+- **New dependencies**: `react-native-blob-util@1.2.0`, `react-native-share@12.3.1` (both autolinked; the Android release build in CI passed with them). Jest mocks for both are in `jest.setup.js`.
+- **Tests**: 12 new (base64 against `Buffer`, file-name sanitising, service download/share/failure paths, screen success, download failure with retry, share failure, no button without permission).
+- **Not verified**: nothing was run on a device. The share sheet, the FileProvider path for the cache file on Android, and whether the server's PDF opens correctly are untested. iOS needs `pod install` and a Mac build (CI does not build iOS native), so check that first. The server response is assumed to be the raw PDF with no wrapper.
+- Not done: no in-app PDF preview, no date-range filter on the invoice list.
+
+## Remaining work (as of `9190110`)
+No unbuilt backend endpoint is left. What remains is polish and decisions: device/emulator testing of every screen (never done), iOS native build, date-range filters and a date picker, the Sales permission gap, bundle ID and QuestPDF licence questions, and whether a separate Reports screen is wanted.
+
+## Security note
+The GitHub token was pasted into the chat again and used per command only (`http.extraHeader`, never written to config or a file; checked after the push). Revoke it and use a fresh short-lived one next time.
