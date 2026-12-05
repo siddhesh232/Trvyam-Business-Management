@@ -117,6 +117,21 @@ export const memberSchema = (mode: 'create' | 'edit') =>
     });
 export type MemberFormValues = z.infer<ReturnType<typeof memberSchema>>;
 
+/** The Admin's own profile: name, mobile and email are required (the server needs an email here); the photo link is optional and must be https. */
+export const profileSchema = z.object({
+  name: z.string().trim().min(1, v.required).max(120, v.nameMax120),
+  mobile: z
+    .string()
+    .trim()
+    .refine(value => mobileDigits(value).length >= 10 && mobileDigits(value).length <= 15, v.mobile),
+  email: z.string().trim().min(1, v.required).max(254, v.email).email(v.email),
+  avatarUrl: z
+    .string()
+    .trim()
+    .refine(value => value === '' || /^https:\/\/\S+$/i.test(value), v.httpsUrl),
+});
+export type ProfileFormValues = z.infer<typeof profileSchema>;
+
 export const setMemberPasswordSchema = z
   .object({ newPassword: passwordSchema, confirmPassword: z.string().min(1, v.required) })
   .refine(values => values.newPassword === values.confirmPassword, { path: ['confirmPassword'], message: v.passwordMatch });

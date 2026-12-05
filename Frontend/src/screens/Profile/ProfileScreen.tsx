@@ -61,6 +61,8 @@ export function ProfileScreen({ navigation }: Props) {
 
       <Spacer size="xl" />
       <RequireAdmin>
+        <PrimaryButton title={strings.profile.editProfile} variant="secondary" onPress={() => navigation.navigate('EditProfile')} testID="edit-profile-button" />
+        <Spacer size="sm" />
         <PrimaryButton title={strings.profile.changePassword} variant="secondary" onPress={() => navigation.navigate('ChangePassword')} testID="change-password-button" />
         <Spacer size="sm" />
         <PrimaryButton title={strings.audit.title} variant="secondary" onPress={() => navigation.navigate('AuditLog')} testID="audit-log-button" />

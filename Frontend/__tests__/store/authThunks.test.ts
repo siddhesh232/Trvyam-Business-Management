@@ -117,3 +117,32 @@ describe('auth thunks', () => {
     expect(store.getState().auth).toMatchObject({ status: 'unauthenticated', user: null, accessToken: null, sessionExpired: true });
   });
 });
+
+describe('updateProfile', () => {
+  const { updateProfile } = jest.requireActual('../../src/store/actions/authActions') as typeof import('../../src/store/actions/authActions');
+  const body = { name: 'New Name', mobile: '9000000000', email: 'a@b.test', avatarUrl: null };
+
+  beforeEach(() => jest.resetAllMocks());
+
+  it('replaces the signed-in user with what the server saved', async () => {
+    service.login.mockResolvedValue(session());
+    const store = createAppStore();
+    await store.dispatch(login({ username: 'admin', password: 'secret-pass-1' }));
+    service.updateProfile.mockResolvedValue({ ...adminUser, name: 'New Name', mobile: '9000000000' });
+    await store.dispatch(updateProfile(body));
+    expect(service.updateProfile).toHaveBeenCalledWith(body);
+    expect(store.getState().auth.user?.name).toBe('New Name');
+    expect(store.getState().auth.status).toBe('authenticated');
+  });
+
+  it('keeps the user and the server message when the save is refused', async () => {
+    service.login.mockResolvedValue(session());
+    const store = createAppStore();
+    await store.dispatch(login({ username: 'admin', password: 'secret-pass-1' }));
+    service.updateProfile.mockRejectedValue(new ApiError({ message: 'Validation failed', status: 400, fieldErrors: { email: ['Enter a valid email.'] } }));
+    const result = await store.dispatch(updateProfile(body));
+    expect(updateProfile.rejected.match(result)).toBe(true);
+    expect((result as { payload?: { fieldErrors?: Record<string, string[]> } }).payload?.fieldErrors?.email?.[0]).toBe('Enter a valid email.');
+    expect(store.getState().auth.user?.name).toBe('Site Admin');
+  });
+});

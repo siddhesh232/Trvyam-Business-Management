@@ -7,6 +7,7 @@ import {
   login,
   logout,
   refreshAccessToken,
+  updateProfile,
 } from '../actions/authActions';
 
 export type AuthStatus = 'idle' | 'bootstrapping' | 'authenticated' | 'unauthenticated' | 'error';
@@ -92,6 +93,10 @@ const authSlice = createSlice({
         state.user = action.payload.user;
       })
       .addCase(logout.fulfilled, () => ({ ...initialAuthState, status: 'unauthenticated' as AuthStatus }))
+      // The signed-in user is replaced by what the server saved (it normalises the mobile number).
+      .addCase(updateProfile.fulfilled, (state, action) => {
+        state.user = action.payload;
+      })
       .addCase(changePassword.fulfilled, () => ({ ...initialAuthState, status: 'unauthenticated' as AuthStatus }));
   },
 });

@@ -1,5 +1,5 @@
 import { apiEndpoints } from '../constants/apiEndpoints';
-import type { AuthResponse, ChangePasswordRequest, LoginRequest, ResetPasswordRequest } from '../types/api';
+import type { AuthResponse, ChangePasswordRequest, LoginRequest, ResetPasswordRequest, UpdateProfileRequest, UserDto } from '../types/api';
 import { apiClient } from '../utils/apiClient';
 
 export const authService = {
@@ -17,6 +17,10 @@ export const authService = {
   },
   async resetPassword(body: ResetPasswordRequest): Promise<void> {
     await apiClient.post(apiEndpoints.auth.resetPassword, body);
+  },
+  /** Admin only on the server. Returns the saved profile. */
+  async updateProfile(body: UpdateProfileRequest): Promise<UserDto> {
+    return (await apiClient.put<UserDto>(apiEndpoints.me, body)).data;
   },
   async changePassword(body: ChangePasswordRequest): Promise<void> {
     await apiClient.post(apiEndpoints.auth.changePassword, body);

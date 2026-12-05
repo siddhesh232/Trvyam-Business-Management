@@ -1,6 +1,6 @@
 import { createAsyncThunk } from '@reduxjs/toolkit';
 import { authService } from '../../services/authService';
-import type { AuthResponse, ChangePasswordRequest, LoginRequest, ResetPasswordRequest, UserDto } from '../../types/api';
+import type { AuthResponse, ChangePasswordRequest, LoginRequest, ResetPasswordRequest, UpdateProfileRequest, UserDto } from '../../types/api';
 import { toApiError } from '../../utils/apiClient';
 import { clearSession, loadRefreshToken, saveRefreshToken } from '../../utils/storage';
 import type { SerializedError } from '../types';
@@ -108,6 +108,14 @@ export const changePassword = createAsyncThunk<void, ChangePasswordRequest, Conf
   try {
     await authService.changePassword(body);
     await clearSession();
+  } catch (error) {
+    return rejectWithValue(toSerialized(error));
+  }
+});
+
+export const updateProfile = createAsyncThunk<UserDto, UpdateProfileRequest, Config>('auth/updateProfile', async (body, { rejectWithValue }) => {
+  try {
+    return await authService.updateProfile(body);
   } catch (error) {
     return rejectWithValue(toSerialized(error));
   }

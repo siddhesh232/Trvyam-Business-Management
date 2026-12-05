@@ -10,6 +10,7 @@ export type AuthStackParamList = {
 export type ProfileStackParamList = {
   ProfileHome: undefined;
   ChangePassword: undefined;
+  EditProfile: undefined;
   Settings: undefined;
   AuditLog: undefined;
 };

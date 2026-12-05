@@ -289,6 +289,14 @@ export interface CreateMemberRequest {
   businessIds: number[];
 }
 /** PUT replaces every field: unchanged values (dateOfBirth, avatarUrl) must be sent back or they are cleared. */
+/** Admin edits their own profile. The server replaces every field, so the avatar link is sent back as it is. */
+export interface UpdateProfileRequest {
+  name: string;
+  mobile: string;
+  email: string;
+  avatarUrl: string | null;
+}
+
 export interface UpdateMemberRequest {
   name: string;
   mobile: string;
