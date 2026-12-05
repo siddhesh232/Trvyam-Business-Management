@@ -30,6 +30,21 @@ export function formatDate(value: string | null | undefined): string {
   return `${Number(m[3])} ${MONTHS[Number(m[2]) - 1]} ${m[1]}`;
 }
 
+/** A UTC ISO date-time -> "23 Nov 2026, 3:05 pm" in India time (UTC+5:30), like the business day. */
+export function formatDateTimeIst(value: string | null | undefined): string {
+  if (!value) {
+    return '-';
+  }
+  const ms = Date.parse(/(Z|[+-]\d{2}:?\d{2})$/.test(value) ? value : `${value}Z`);
+  if (Number.isNaN(ms)) {
+    return value;
+  }
+  const ist = new Date(ms + 5.5 * 60 * 60 * 1000);
+  const hour = ist.getUTCHours();
+  const minute = String(ist.getUTCMinutes()).padStart(2, '0');
+  return `${ist.getUTCDate()} ${MONTHS[ist.getUTCMonth()]} ${ist.getUTCFullYear()}, ${hour % 12 === 0 ? 12 : hour % 12}:${minute} ${hour < 12 ? 'am' : 'pm'}`;
+}
+
 /** Mobile numbers are stored as digits: show 98765 43210. */
 export function formatMobile(mobile: string): string {
   return mobile.length === 10 ? `${mobile.slice(0, 5)} ${mobile.slice(5)}` : mobile;

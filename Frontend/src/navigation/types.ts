@@ -11,6 +11,7 @@ export type ProfileStackParamList = {
   ProfileHome: undefined;
   ChangePassword: undefined;
   Settings: undefined;
+  AuditLog: undefined;
 };
 
 export type BusinessStackParamList = {

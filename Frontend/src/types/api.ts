@@ -685,3 +685,21 @@ export interface CreateAdjustmentRequest {
   amount: number;
   description: string;
 }
+
+export const AUDIT_ACTIONS = ['Create', 'Update', 'Delete', 'Reverse', 'Cancel', 'Login', 'PermissionChange'] as const;
+export type AuditAction = (typeof AUDIT_ACTIONS)[number];
+
+/** `oldValues` / `newValues` are JSON text written by the server. */
+export interface AuditLogEntry {
+  id: number;
+  occurredAt: string;
+  userId: number | null;
+  userName: string | null;
+  businessId: number | null;
+  entityName: string;
+  entityId: number;
+  action: AuditAction;
+  oldValues: string | null;
+  newValues: string | null;
+  ipAddress: string | null;
+}

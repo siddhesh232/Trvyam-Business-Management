@@ -27,6 +27,7 @@ export const apiEndpoints = {
   payments: (businessId: number, saleId: number) => `/businesses/${businessId}/sales/${saleId}/payments`,
   payment: (businessId: number, saleId: number, id: number) => `/businesses/${businessId}/sales/${saleId}/payments/${id}`,
   paymentReverse: (businessId: number, saleId: number, id: number) => `/businesses/${businessId}/sales/${saleId}/payments/${id}/reverse`,
+  auditLogs: '/audit-logs',
   adjustments: (businessId: number) => `/businesses/${businessId}/adjustments`,
   adjustment: (businessId: number, id: number) => `/businesses/${businessId}/adjustments/${id}`,
   saleReturns: (businessId: number, saleId: number) => `/businesses/${businessId}/sales/${saleId}/returns`,
