@@ -191,9 +191,21 @@ Same gate as before: `tsc --noEmit`, `eslint --max-warnings 0`, full Jest (23 ne
 - **Store**: new `audit` slice. Changing a filter replaces the list; later pages append without duplicates. A slower response from an earlier filter is ignored (tracked by request id), so the list always matches the filters on screen. Cleared on sign-out, password change and session expiry.
 - Not done: no filter by business or user (the API supports `businessId` / `userId`), no export, and values are shown raw: no field-by-field diff.
 
-## Remaining work (as of `ed4f0c7`)
+## Admin profile edit (slice 12 of this log, 5 Dec 2026)
+
+| # | Commit | Slice | Jest tests | Mobile CI |
+|---|--------|-------|-----------:|-----------|
+| 12 | `7b7d03a` | Admin edits own profile (`PUT /me`) | 462 | green, run 47481109553 |
+
+- **Entry**: Profile tab -> "Edit profile", shown to the Admin only (the API is Admin only: members' profiles are managed by the Admin). Anyone else who reaches the screen sees a lock message and nothing is sent.
+- **Form** (react-hook-form + zod, like the member form): name (required, max 120), mobile (10 to 15 digits), email (required here, valid), photo link (optional, must start with https://). The server replaces every field, so the current photo link is prefilled and sent back; a blank link is sent as null.
+- **After saving**: the signed-in user in the store is replaced by what the server returns (it normalises the mobile number), then the screen goes back. This uses a new `updateProfile` thunk handled by the auth slice; the existing `userUpdated` action was not needed.
+- **Errors**: field errors from the server appear under the field; any other refusal shows on the form. The screen stays open in both cases.
+- Not done: no photo upload (link only), and the Profile screen still shows the initials avatar rather than the photo link.
+
+## Remaining work (as of `7b7d03a`)
 1. Invoice PDF download/share (needs native libraries, see above).
-2. **Profile** (1): Admin edit via `PUT /me`.
+
 Plus the polish and open decisions listed in the previous section.
 
 ## Security note
