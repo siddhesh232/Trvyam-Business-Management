@@ -44,6 +44,8 @@ beforeEach(() => {
   businesses.myPermissions.mockResolvedValue(perms(...ALL));
   customers.list.mockResolvedValue({ items: [ravi], total: 1, page: 1, pageSize: 5 });
   products.catalog.mockResolvedValue({ items: [rod, wire], total: 2, page: 1, pageSize: 8 });
+  products.saleLookup.mockResolvedValue({ items: [], total: 0, page: 1, pageSize: 8 });
+  customers.saleLookup.mockResolvedValue({ items: [], total: 0, page: 1, pageSize: 5 });
 });
 
 describe('SaleFormScreen (create)', () => {
@@ -139,14 +141,24 @@ describe('SaleFormScreen (create)', () => {
     expect(await utils.findByText('Customer name is required for a new customer.')).toBeTruthy();
   });
 
-  it('explains instead of requesting when the member cannot see customers or products', async () => {
+  it('lets an AddSales-only member search customers (2+ characters) and products through the sale lookups', async () => {
     businesses.myPermissions.mockResolvedValue(perms('AddSales'));
+    customers.saleLookup.mockResolvedValue({ items: [ravi], total: 1, page: 1, pageSize: 5 });
+    products.saleLookup.mockResolvedValue({ items: [rod], total: 1, page: 1, pageSize: 8 });
     const utils = renderWithStore(<SaleFormScreen {...props()} />, memberState(['AddSales']));
-    expect(await utils.findByTestId('sale-no-customer-access')).toBeTruthy();
-    expect(utils.getByTestId('sale-no-product-access')).toBeTruthy();
+    expect(await utils.findByTestId('sale-customer-search-hint')).toBeTruthy();
+    expect(await utils.findByTestId('sale-product-3')).toBeTruthy();
+    expect(customers.saleLookup).not.toHaveBeenCalled();   // nothing typed yet: no request, no browsing
+    type(utils, 'sale-customer-search', 'r');
     await settle();
+    expect(customers.saleLookup).not.toHaveBeenCalled();   // one character is not enough
+    type(utils, 'sale-customer-search', 'Ravi');
+    fireEvent.press(await utils.findByTestId('sale-customer-5'));
+    expect(utils.getByTestId('sale-customer-selected')).toBeTruthy();
+    expect(customers.saleLookup).toHaveBeenCalledWith(7, { q: 'Ravi', page: 1, pageSize: 5 });
     expect(customers.list).not.toHaveBeenCalled();
     expect(products.catalog).not.toHaveBeenCalled();
+    expect(products.saleLookup).toHaveBeenCalled();
   });
 
   it('lets the customer be changed before saving', async () => {

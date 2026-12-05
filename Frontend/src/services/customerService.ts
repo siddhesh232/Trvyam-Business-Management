@@ -14,6 +14,10 @@ export const customerService = {
   async list(businessId: number, params: CustomerListParams = {}): Promise<PagedResult<Customer>> {
     return (await apiClient.get<PagedResult<Customer>>(apiEndpoints.customers(businessId), { params: compactParams({ ...params }) })).data;
   },
+  /** Sale-form customer search for a member with AddSales but not ViewCustomers. The server needs 2+ characters in q. */
+  async saleLookup(businessId: number, params: CustomerListParams = {}): Promise<PagedResult<Customer>> {
+    return (await apiClient.get<PagedResult<Customer>>(apiEndpoints.saleCustomerLookup(businessId), { params: compactParams({ ...params }) })).data;
+  },
   /** Admin only: the whole shared customer database, with every business tag. */
   async listAll(params: CustomerListParams = {}): Promise<PagedResult<Customer>> {
     return (await apiClient.get<PagedResult<Customer>>(apiEndpoints.allCustomers, { params: compactParams({ ...params }) })).data;

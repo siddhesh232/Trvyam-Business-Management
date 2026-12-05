@@ -222,4 +222,60 @@ public sealed class CatalogApiTests(ApiFixture fx)
         var edited = await Ok<CustomerDto>(await admin.PutAsJsonAsync($"/api/v1/customers/{c.Id}", new { name = "Renamed By Admin" }));
         edited.Name.Should().Be("Renamed By Admin");
     }
+
+    // ------------------------------------------------------------------------------ sale lookups (AddSales only)
+    [SqlFact]
+    public async Task AddSales_alone_can_pick_products_and_search_customers_but_cannot_browse()
+    {
+        var (seller, _, biz, admin) = await MemberInBusinessAsync("CanAddSales");           // no ViewProducts / ViewCustomers / AddCustomers
+        var (_, _, otherBiz, _) = await MemberInBusinessAsync("CanAddSales");
+        var tag = Tag();
+
+        await Ok<ProductDto>(await admin.PostAsJsonAsync("/api/v1/products", ProductBody("MAP-" + tag, businessIds: [biz.Id])), HttpStatusCode.Created);
+        await Ok<ProductDto>(await admin.PostAsJsonAsync("/api/v1/products", ProductBody("OTH-" + tag, businessIds: [otherBiz.Id])), HttpStatusCode.Created);
+        await Ok<ProductDto>(await admin.PostAsJsonAsync("/api/v1/products", ProductBody("OFF-" + tag, active: false, businessIds: [biz.Id])), HttpStatusCode.Created);
+
+        // Products: same scope as the catalogue (active + mapped), never the cost price.
+        var res = await seller.GetAsync($"/api/v1/businesses/{biz.Id}/sales/lookup/products?q={tag}");
+        var body = await res.Content.ReadAsStringAsync();
+        res.StatusCode.Should().Be(HttpStatusCode.OK, body);
+        body.Should().Contain("MAP-" + tag).And.NotContain("OTH-" + tag).And.NotContain("OFF-" + tag);
+        body.ToLowerInvariant().Should().NotContain("purchaseprice");
+
+        // The general catalogue and customer list stay closed without their own permissions.
+        (await seller.GetAsync($"/api/v1/businesses/{biz.Id}/products")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await seller.GetAsync($"/api/v1/businesses/{biz.Id}/customers")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+        // Customers: tagged to this business only, and only through a search term.
+        var mine = DbFixture.NewMobile();
+        var theirs = DbFixture.NewMobile();
+        var name = "Lookup" + tag;
+        await Ok<ResolveCustomerResponse>(await admin.PostAsJsonAsync($"/api/v1/businesses/{biz.Id}/customers/resolve", new { mobile = mine, name }));
+        await Ok<ResolveCustomerResponse>(await admin.PostAsJsonAsync($"/api/v1/businesses/{otherBiz.Id}/customers/resolve", new { mobile = theirs, name = name + " Other" }));
+
+        var found = await Ok<PagedResult<CustomerDto>>(await seller.GetAsync($"/api/v1/businesses/{biz.Id}/sales/lookup/customers?q={name}"));
+        found.Items.Should().ContainSingle().Which.Mobile.Should().Be(mine);
+        (await seller.GetAsync($"/api/v1/businesses/{biz.Id}/sales/lookup/customers")).StatusCode.Should().Be(HttpStatusCode.BadRequest, "a search term is required");
+        (await seller.GetAsync($"/api/v1/businesses/{biz.Id}/sales/lookup/customers?q=a")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        // Exact-mobile lookup (used to resolve a customer by number) is also open to AddSales.
+        (await seller.GetAsync($"/api/v1/businesses/{biz.Id}/customers/lookup?mobile={mine}")).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [SqlFact]
+    public async Task Sale_lookups_are_forbidden_without_AddSales_and_hidden_from_other_businesses()
+    {
+        var (viewer, _, biz, _) = await MemberInBusinessAsync("CanViewProducts", "CanViewCustomers");   // may browse, may not sell
+        (await viewer.GetAsync($"/api/v1/businesses/{biz.Id}/sales/lookup/products")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await viewer.GetAsync($"/api/v1/businesses/{biz.Id}/sales/lookup/customers?q=abc")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+        // Editing a sale can add products too, so EditOwnSales may use the product picker (but not the customer search).
+        var (editor, _, editBiz, _) = await MemberInBusinessAsync("CanEditOwnSales");
+        (await editor.GetAsync($"/api/v1/businesses/{editBiz.Id}/sales/lookup/products")).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await editor.GetAsync($"/api/v1/businesses/{editBiz.Id}/sales/lookup/customers?q=abc")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+        var (seller, _, _, _) = await MemberInBusinessAsync("CanAddSales");
+        (await seller.GetAsync($"/api/v1/businesses/{biz.Id}/sales/lookup/products")).StatusCode.Should().Be(HttpStatusCode.NotFound, "not assigned to that business");
+        (await seller.GetAsync($"/api/v1/businesses/{biz.Id}/sales/lookup/customers?q=abc")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
 }

@@ -19,7 +19,8 @@ import { formatMobile } from '../../utils/formatters';
 
 interface Props {
   businessId: number;
-  canSearch: boolean;
+  /** True when the member also has ViewCustomers (may list customers); otherwise search needs 2+ characters. */
+  canBrowse: boolean;
   canAdd: boolean;
   onSelect: (customer: Customer) => void;
 }
@@ -27,10 +28,11 @@ interface Props {
 const RESULTS = 5;
 
 /**
- * Picks the customer for a new sale. Search needs ViewCustomers; find-or-create by mobile needs AddCustomers (the same
- * rule as the Customers screen). Results are kept locally so the Customers list in the store is not disturbed.
+ * Picks the customer for a new sale. Search is always available (AddSales is what opens this form): members with
+ * ViewCustomers browse the list, others use the sale lookup, which needs a search term. Find-or-create by mobile needs
+ * AddCustomers (the same rule as the Customers screen). Results are kept locally so the Customers list in the store is not disturbed.
  */
-export function SaleCustomerPicker({ businessId, canSearch, canAdd, onSelect }: Props) {
+export function SaleCustomerPicker({ businessId, canBrowse, canAdd, onSelect }: Props) {
   const dispatch = useAppDispatch();
   const [query, setQuery] = useState('');
   const debounced = useDebouncedValue(query);
@@ -44,12 +46,14 @@ export function SaleCustomerPicker({ businessId, canSearch, canAdd, onSelect }: 
   const [formError, setFormError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!canSearch) {
+    const term = debounced.trim();
+    if (!canBrowse && term.length < 2) {
+      setResults([]);
+      setSearchError(null);
       return undefined;
     }
     let cancelled = false;
-    customerService
-      .list(businessId, { q: debounced.trim() || undefined, page: 1, pageSize: RESULTS })
+    (canBrowse ? customerService.list : customerService.saleLookup)(businessId, { q: term || undefined, page: 1, pageSize: RESULTS })
       .then(page => {
         if (!cancelled) {
           setResults(page.items);
@@ -64,7 +68,7 @@ export function SaleCustomerPicker({ businessId, canSearch, canAdd, onSelect }: 
     return () => {
       cancelled = true;
     };
-  }, [businessId, canSearch, debounced]);
+  }, [businessId, canBrowse, debounced]);
 
   const findOrAdd = async () => {
     const digits = mobile.replace(/\D/g, '');
@@ -93,33 +97,30 @@ export function SaleCustomerPicker({ businessId, canSearch, canAdd, onSelect }: 
     }
   };
 
-  if (!canSearch && !canAdd) {
-    return <InlineMessage tone="info" message={strings.sales.noCustomerAccess} testID="sale-no-customer-access" />;
-  }
-
   return (
     <View testID="sale-customer-picker">
-      {canSearch ? (
-        <>
-          <SearchField value={query} onChangeText={setQuery} placeholder={strings.sales.searchCustomers} testID="sale-customer-search" />
-          <Spacer size="sm" />
-          {searchError ? <InlineMessage tone="error" message={searchError} testID="sale-customer-search-error" /> : null}
-          {results.map(c => (
-            <View key={c.id} style={styles.result}>
-              <Card testID={`sale-customer-${c.id}`} onPress={() => onSelect(c)}>
-                <AppText variant="bodyStrong" numberOfLines={1}>
-                  {c.name}
-                </AppText>
-                <AppText variant="caption" color="textMuted">
-                  {formatMobile(c.mobile)}
-                </AppText>
-              </Card>
-            </View>
-          ))}
-        </>
+      <SearchField value={query} onChangeText={setQuery} placeholder={strings.sales.searchCustomers} testID="sale-customer-search" />
+      <Spacer size="sm" />
+      {searchError ? <InlineMessage tone="error" message={searchError} testID="sale-customer-search-error" /> : null}
+      {!canBrowse && query.trim().length < 2 ? (
+        <AppText variant="caption" color="textMuted" testID="sale-customer-search-hint">
+          {strings.sales.typeToSearchCustomers}
+        </AppText>
       ) : null}
+      {results.map(c => (
+        <View key={c.id} style={styles.result}>
+          <Card testID={`sale-customer-${c.id}`} onPress={() => onSelect(c)}>
+            <AppText variant="bodyStrong" numberOfLines={1}>
+              {c.name}
+            </AppText>
+            <AppText variant="caption" color="textMuted">
+              {formatMobile(c.mobile)}
+            </AppText>
+          </Card>
+        </View>
+      ))}
       {canAdd ? (
-        <View style={canSearch ? styles.addBlock : undefined}>
+        <View style={styles.addBlock}>
           <AppText variant="bodyStrong" style={styles.addTitle}>
             {strings.sales.findOrAdd}
           </AppText>

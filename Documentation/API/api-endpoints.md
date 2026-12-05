@@ -35,7 +35,9 @@ Base: `/api/v1`. All except `auth/login`, `auth/refresh`, `auth/admin/forgot-pas
 | GET | /users/{id}/businesses | Admin (pre-select marks) |
 
 ## Customers (global)
-| GET | /customers/lookup?mobile= | CanViewCustomers/CanAddCustomers (needs `bid` header/query) |
+| GET | /customers/lookup?mobile= | CanViewCustomers/CanAddCustomers/CanAddSales (needs `bid` header/query) |
+| GET | /businesses/{id}/sales/lookup/products?q= | CanAddSales or CanEditOwnSales (active, mapped products, no cost price) |
+| GET | /businesses/{id}/sales/lookup/customers?q= | CanAddSales (business's customers only; `q` of 2+ characters required; max 20 per page) |
 |---|---|---|
 | GET | /businesses/{bid}/customers | CanViewCustomers |
 | POST | /businesses/{bid}/customers | CanAddCustomers (find-or-create + tag) |

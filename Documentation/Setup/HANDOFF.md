@@ -183,6 +183,8 @@ Base `/api/v1`. All routes need `Authorization: Bearer <access JWT>` except thos
 | DELETE | `/api/v1/businesses/{businessId:long}/adjustments/{id:long}` | AdjustmentsController | see service |
 | GET | `/api/v1/businesses/{businessId:long}/customers` | BusinessCatalogController | see service |
 | GET | `/api/v1/businesses/{businessId:long}/customers/lookup` | BusinessCatalogController | see service |
+| GET | `/api/v1/businesses/{businessId:long}/sales/lookup/products` | BusinessCatalogController | AddSales or EditOwnSales |
+| GET | `/api/v1/businesses/{businessId:long}/sales/lookup/customers` | BusinessCatalogController | AddSales (q 2+ chars) |
 | POST | `/api/v1/businesses/{businessId:long}/customers/resolve` | BusinessCatalogController | see service |
 | PUT | `/api/v1/businesses/{businessId:long}/customers/{customerId:long}` | BusinessCatalogController | see service |
 | GET | `/api/v1/businesses/{businessId:long}/dashboard` | DashboardController | see service |

@@ -121,7 +121,7 @@ export function SaleFormScreen({ route, navigation }: Props) {
               </View>
             </Card>
           ) : (
-            <SaleCustomerPicker businessId={businessId} canSearch={canViewCustomers} canAdd={canAddCustomers} onSelect={setCustomer} />
+            <SaleCustomerPicker businessId={businessId} canBrowse={canViewCustomers} canAdd={canAddCustomers} onSelect={setCustomer} />
           )}
           {customerError ? (
             <AppText variant="caption" color="danger" style={styles.fieldError} testID="sale-customer-error">
@@ -177,7 +177,7 @@ export function SaleFormScreen({ route, navigation }: Props) {
           </AppText>
         ) : null}
         <Spacer size="md" />
-        {canViewProducts ? <SaleProductPicker businessId={businessId} addedIds={addedIds} onAdd={addProduct} /> : <InlineMessage tone="info" message={strings.sales.noProductAccess} testID="sale-no-product-access" />}
+        <SaleProductPicker businessId={businessId} browse={canViewProducts} addedIds={addedIds} onAdd={addProduct} />
       </View>
 
       <LabeledInput label={strings.sales.orderDiscount} value={draft.orderDiscount} onChangeText={t => setDraft(d => ({ ...d, orderDiscount: t }))} keyboardType="decimal-pad" error={errors?.orderDiscount} testID="sale-order-discount" />

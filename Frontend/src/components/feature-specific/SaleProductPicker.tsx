@@ -14,6 +14,8 @@ import { formatCurrency, formatQuantity } from '../../utils/formatters';
 
 interface Props {
   businessId: number;
+  /** True when the member also has ViewProducts (browse the catalogue); otherwise the AddSales-only lookup is used. */
+  browse: boolean;
   /** Products already on the sale (a product can be on a sale only once). */
   addedIds: number[];
   onAdd: (product: CatalogProduct) => void;
@@ -21,8 +23,8 @@ interface Props {
 
 const RESULTS = 8;
 
-/** Searches the business catalogue (active, mapped products; needs ViewProducts). Results stay local to this picker. */
-export function SaleProductPicker({ businessId, addedIds, onAdd }: Props) {
+/** Searches the business catalogue (active, mapped products). Needs ViewProducts, or AddSales / EditOwnSales through the sale lookup. Results stay local to this picker. */
+export function SaleProductPicker({ businessId, browse, addedIds, onAdd }: Props) {
   const [query, setQuery] = useState('');
   const debounced = useDebouncedValue(query);
   const [results, setResults] = useState<CatalogProduct[] | null>(null);
@@ -30,8 +32,7 @@ export function SaleProductPicker({ businessId, addedIds, onAdd }: Props) {
 
   useEffect(() => {
     let cancelled = false;
-    productService
-      .catalog(businessId, { q: debounced.trim() || undefined, page: 1, pageSize: RESULTS })
+    (browse ? productService.catalog : productService.saleLookup)(businessId, { q: debounced.trim() || undefined, page: 1, pageSize: RESULTS })
       .then(page => {
         if (!cancelled) {
           setResults(page.items);
@@ -46,7 +47,7 @@ export function SaleProductPicker({ businessId, addedIds, onAdd }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [businessId, debounced]);
+  }, [businessId, browse, debounced]);
 
   return (
     <View testID="sale-product-picker">

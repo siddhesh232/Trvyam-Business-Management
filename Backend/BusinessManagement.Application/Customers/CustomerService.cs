@@ -14,7 +14,7 @@ public sealed class CustomerService(IAppDbContext db, ICurrentUser current, IBus
     public async Task<CustomerDto?> LookupAsync(long businessId, string mobile, CancellationToken ct)
     {
         var a = await access.RequireAsync(businessId, null, ct);
-        if (!a.Can(Permission.ViewCustomers) && !a.Can(Permission.AddCustomers)) throw new ForbiddenException();
+        if (!a.Can(Permission.ViewCustomers) && !a.Can(Permission.AddCustomers) && !a.Can(Permission.AddSales)) throw new ForbiddenException();
 
         var normalized = MobileNumber.Normalize(mobile);
         var c = await db.Customers.AsNoTracking().FirstOrDefaultAsync(x => x.Mobile == normalized, ct);
@@ -62,6 +62,15 @@ public sealed class CustomerService(IAppDbContext db, ICurrentUser current, IBus
         await access.RequireAsync(businessId, Permission.ViewCustomers, ct);
         var query = db.Customers.AsNoTracking().Where(c => c.BusinessTags.Any(t => t.BusinessId == businessId));
         return await PageAsync(query, q, ct);
+    }
+
+    public async Task<PagedResult<CustomerDto>> LookupForSaleAsync(long businessId, CustomerListQuery q, CancellationToken ct)
+    {
+        await access.RequireAsync(businessId, Permission.AddSales, ct);
+        var term = q.Q?.Trim() ?? "";
+        if (term.Length < 2) throw Fail.Validation("q", "Type at least 2 characters of the customer's name or mobile number.");
+        var query = db.Customers.AsNoTracking().Where(c => c.BusinessTags.Any(t => t.BusinessId == businessId));
+        return await PageAsync(query, q with { PageSize = Math.Min(q.PageSize, 20) }, ct);
     }
 
     public async Task<CustomerDto> UpdateInBusinessAsync(long businessId, long customerId, UpdateCustomerRequest r, CancellationToken ct)

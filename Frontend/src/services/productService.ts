@@ -30,4 +30,8 @@ export const productService = {
   async catalog(businessId: number, params: ProductListParams = {}): Promise<PagedResult<CatalogProduct>> {
     return (await apiClient.get<PagedResult<CatalogProduct>>(apiEndpoints.businessProducts(businessId), { params: compactParams({ ...params }) })).data;
   },
+  /** Same products for the sale form's picker, but needs only AddSales / EditOwnSales (not ViewProducts). */
+  async saleLookup(businessId: number, params: ProductListParams = {}): Promise<PagedResult<CatalogProduct>> {
+    return (await apiClient.get<PagedResult<CatalogProduct>>(apiEndpoints.saleProductLookup(businessId), { params: compactParams({ ...params }) })).data;
+  },
 };

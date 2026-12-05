@@ -1,4 +1,5 @@
 using BusinessManagement.API.Filters;
+using BusinessManagement.Application.Authorization;
 using BusinessManagement.Application.Common;
 using BusinessManagement.Application.Customers;
 using BusinessManagement.Application.Products;
@@ -44,7 +45,7 @@ public sealed class ProductsController(IProductService products) : ControllerBas
 
 [ApiController, Authorize]
 [Route("api/v1/businesses/{businessId:long}")]
-public sealed class BusinessCatalogController(IProductService products, ICustomerService customers) : ControllerBase
+public sealed class BusinessCatalogController(IProductService products, ICustomerService customers, IBusinessAccessService access) : ControllerBase
 {
     /// <summary>Active products available to this business (no cost price).</summary>
     [HttpGet("products"), RequireBusinessPermission(Permission.ViewProducts)]
@@ -54,6 +55,22 @@ public sealed class BusinessCatalogController(IProductService products, ICustome
     [HttpGet("customers"), RequireBusinessPermission(Permission.ViewCustomers)]
     public Task<PagedResult<CustomerDto>> Customers(long businessId, [FromQuery] CustomerListQuery query, CancellationToken ct) =>
         customers.ListForBusinessAsync(businessId, query, ct);
+
+    /// <summary>Product picker for the sale form. Needs AddSales or EditOwnSales (no ViewProducts); same active,
+    /// business-mapped products and the same DTO as the catalogue, so no cost price.</summary>
+    [HttpGet("sales/lookup/products")]
+    public async Task<PagedResult<CatalogProductDto>> SaleProducts(long businessId, [FromQuery] ProductListQuery query, CancellationToken ct)
+    {
+        var a = await access.RequireAsync(businessId, null, ct);
+        if (!a.Can(Permission.AddSales) && !a.Can(Permission.EditOwnSales)) throw new ForbiddenException();
+        return await products.ListForBusinessAsync(businessId, query, ct);
+    }
+
+    /// <summary>Customer picker for the sale form. Needs only AddSales; requires a search term (2+ characters) and
+    /// returns only this business's customers, so it cannot be used to browse the whole list.</summary>
+    [HttpGet("sales/lookup/customers"), RequireBusinessPermission(Permission.AddSales)]
+    public Task<PagedResult<CustomerDto>> SaleCustomers(long businessId, [FromQuery] CustomerListQuery query, CancellationToken ct) =>
+        customers.LookupForSaleAsync(businessId, query, ct);
 
     /// <summary>Read-only lookup by mobile number in the global customer database (404 if none).</summary>
     [HttpGet("customers/lookup")]

@@ -17,10 +17,13 @@ public sealed record UpdateCustomerRequest(string Name, string? Address, string?
 
 public interface ICustomerService
 {
-    /// <summary>Read-only lookup by mobile; never creates or tags. Needs ViewCustomers or AddCustomers.</summary>
+    /// <summary>Read-only lookup by mobile; never creates or tags. Needs ViewCustomers, AddCustomers or AddSales.</summary>
     Task<CustomerDto?> LookupAsync(long businessId, string mobile, CancellationToken ct);
     Task<ResolveCustomerResponse> ResolveAsync(long businessId, ResolveCustomerRequest request, CancellationToken ct);
     Task<PagedResult<CustomerDto>> ListForBusinessAsync(long businessId, CustomerListQuery query, CancellationToken ct);
+    /// <summary>Customer picker for a member who may add sales but not browse customers: needs AddSales, a search term of
+    /// at least 2 characters, returns only customers tagged to this business, and caps the page size.</summary>
+    Task<PagedResult<CustomerDto>> LookupForSaleAsync(long businessId, CustomerListQuery query, CancellationToken ct);
     Task<CustomerDto> UpdateInBusinessAsync(long businessId, long customerId, UpdateCustomerRequest request, CancellationToken ct);
     Task<PagedResult<CustomerDto>> ListAllAsync(CustomerListQuery query, CancellationToken ct);
     Task<CustomerDto> GetAsync(long customerId, CancellationToken ct);
