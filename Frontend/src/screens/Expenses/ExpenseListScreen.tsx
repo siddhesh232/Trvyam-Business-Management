@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
@@ -12,6 +12,7 @@ import { InlineMessage } from '../../components/common/InlineMessage';
 import { ScreenContainer } from '../../components/common/ScreenContainer';
 import { Spacer } from '../../components/common/Spacer';
 import { PermissionGate } from '../../components/feature-specific/PermissionGate';
+import { RangeChips } from '../../components/inputs/RangeChips';
 import { Loader } from '../../components/loaders/Loader';
 import { ConfirmDialog } from '../../components/modals/ConfirmDialog';
 import { colors } from '../../constants/colors';
@@ -24,6 +25,7 @@ import { selectCan } from '../../store/selectors/businessSelectors';
 import { selectExpenseEntry, selectExpenseSummary } from '../../store/selectors/expenseSelectors';
 import { spacing } from '../../theme/spacing';
 import type { Expense } from '../../types/api';
+import { RangePreset, rangeForPreset } from '../../utils/dateUtils';
 import { formatCurrency, formatDate, formatQuantity } from '../../utils/formatters';
 
 type Props = NativeStackScreenProps<BusinessStackParamList, 'ExpenseList'>;
@@ -41,11 +43,16 @@ export function ExpenseListScreen({ route, navigation }: Props) {
   const [pendingDelete, setPendingDelete] = useState<Expense | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [preset, setPreset] = useState<RangePreset>('all');
+  const range = useMemo(() => rangeForPreset(preset), [preset]);
+
+  useEffect(() => {
+    dispatch(fetchPermissions(businessId));
+  }, [dispatch, businessId]);
 
   const load = useCallback(() => {
-    dispatch(fetchPermissions(businessId));
-    dispatch(fetchExpenses({ businessId, page: 1, pageSize: PAGE_SIZE }));
-  }, [dispatch, businessId]);
+    dispatch(fetchExpenses({ businessId, ...range, page: 1, pageSize: PAGE_SIZE }));
+  }, [dispatch, businessId, range]);
 
   useEffect(() => {
     load();
@@ -55,14 +62,14 @@ export function ExpenseListScreen({ route, navigation }: Props) {
   useFocusEffect(
     useCallback(() => {
       if (canTotal) {
-        dispatch(fetchExpenseSummary({ businessId }));
+        dispatch(fetchExpenseSummary({ businessId, ...range }));
       }
-    }, [dispatch, businessId, canTotal]),
+    }, [dispatch, businessId, canTotal, range]),
   );
 
   const loadMore = () => {
     if (entry && entry.status === 'succeeded' && entry.items.length < entry.total) {
-      dispatch(fetchExpenses({ businessId, page: entry.page + 1, pageSize: PAGE_SIZE }));
+      dispatch(fetchExpenses({ businessId, ...range, page: entry.page + 1, pageSize: PAGE_SIZE }));
     }
   };
 
@@ -92,6 +99,8 @@ export function ExpenseListScreen({ route, navigation }: Props) {
 
   const header = (
     <View>
+      <RangeChips value={preset} onChange={setPreset} testIdPrefix="expense-range" />
+      <Spacer size="md" />
       {deleteError ? <InlineMessage tone="error" message={deleteError} testID="delete-error" /> : null}
       {summary ? (
         <Card testID="expense-summary" style={styles.summary}>
@@ -124,7 +133,7 @@ export function ExpenseListScreen({ route, navigation }: Props) {
         contentContainerStyle={styles.content}
         ListHeaderComponent={header}
         ItemSeparatorComponent={ItemGap}
-        ListEmptyComponent={<EmptyState title={strings.expenses.empty} message={strings.expenses.emptyHint} />}
+        ListEmptyComponent={<EmptyState title={preset === 'all' ? strings.expenses.empty : strings.expenses.noMatch} message={preset === 'all' ? strings.expenses.emptyHint : undefined} />}
         onEndReached={loadMore}
         onEndReachedThreshold={0.4}
         refreshControl={<RefreshControl refreshing={entry.status === 'loading'} onRefresh={load} tintColor={colors.primary} />}

@@ -5,6 +5,7 @@ import { businessService } from '../../src/services/businessService';
 import { expenseService } from '../../src/services/expenseService';
 import type { Expense } from '../../src/types/api';
 import { ApiError } from '../../src/utils/apiClient';
+import { rangeForPreset } from '../../src/utils/dateUtils';
 import { adminUser, memberUser, renderWithStore, resetMocks, stateFor } from '../../test-utils/renderWithProviders';
 
 jest.mock('@react-navigation/native', () => {
@@ -91,5 +92,20 @@ describe('ExpenseListScreen', () => {
     businesses.myPermissions.mockResolvedValue(permissions([]));
     const { findByText } = renderWithStore(<ExpenseListScreen route={route} navigation={{ navigate: jest.fn() } as never} />, stateFor(adminUser));
     expect(await findByText('No expenses yet')).toBeTruthy();
+  });
+
+  it('limits both the records and the total to the chosen date window, and says so when the window is empty', async () => {
+    expenses.list.mockResolvedValue({ items: [row({})], total: 1, page: 1, pageSize: 20 });
+    businesses.myPermissions.mockResolvedValue(permissions([]));
+    const { findByTestId, findByText } = renderWithStore(<ExpenseListScreen route={route} navigation={{ navigate: jest.fn() } as never} />, stateFor(adminUser));
+    await findByTestId('expense-1');
+    expect(expenses.list).toHaveBeenLastCalledWith(7, expect.not.objectContaining({ from: expect.anything() }));
+
+    expenses.list.mockResolvedValue({ items: [], total: 0, page: 1, pageSize: 20 });
+    fireEvent.press(await findByTestId('expense-range-month'));
+    const month = rangeForPreset('month');
+    await waitFor(() => expect(expenses.list).toHaveBeenLastCalledWith(7, expect.objectContaining({ ...month, page: 1 })));
+    await waitFor(() => expect(expenses.summary).toHaveBeenLastCalledWith(7, month));
+    expect(await findByText('No expenses in this period.')).toBeTruthy();
   });
 });

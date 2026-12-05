@@ -225,13 +225,15 @@ The GitHub token was pasted into the chat again and used per command only (`http
 - **Not verified**: nothing was run on a device. The share sheet, the FileProvider path for the cache file on Android, and whether the server's PDF opens correctly are untested. iOS needs `pod install` and a Mac build (CI does not build iOS native), so check that first. The server response is assumed to be the raw PDF with no wrapper.
 - Not done: no in-app PDF preview, no date-range filter on the invoice list.
 
-## Date windows on the Sales and Invoice lists (slice 14 of this log)
+## Date windows on the Sales, Invoice and Expense lists (slices 14 and 15 of this log)
 
 | # | Slice | Jest tests |
 |---|-------|-----------:|
 | 14 | All time / This month / Last 30 days chips on the Sales and Invoice lists (shared `RangeChips`, reuses the tested `rangeForPreset`, Indian business day; sent as `from`/`to` together with search and status; "no match" message when a window finds nothing) | 476 |
 
-No native date picker was added (untestable here); free-form custom dates are still not offered. Expenses list is not done yet.
+No native date picker was added (untestable here); free-form custom dates are still not offered.
+
+Slice 15 (477 tests): the same chips on the Expense list. The window applies to the records and to the total card (`ViewExpenseTotal`) together, an empty window says "No expenses in this period.", and the permissions fetch no longer repeats when the window changes.
 
 ## Remaining work (as of `9190110`)
 No unbuilt backend endpoint is left. What remains is polish and decisions: device/emulator testing of every screen (never done), iOS native build, date-range filters and a date picker, the Sales permission gap, bundle ID and QuestPDF licence questions, and whether a separate Reports screen is wanted.

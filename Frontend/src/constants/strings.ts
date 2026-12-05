@@ -393,6 +393,7 @@ export const strings = {
     memberNoAccess: 'You do not have access to member-wise expenses in this business.',
     add: 'Add expense',
     edit: 'Edit expense',
+    noMatch: 'No expenses in this period.',
     empty: 'No expenses yet',
     emptyHint: 'Expenses you record will appear here.',
     total: 'Total expenses',
