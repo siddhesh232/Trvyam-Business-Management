@@ -47,6 +47,11 @@ Rules: one screen per file, no logic in `index.js`, API calls only in `services/
 - The Android release build uses the template's **debug keystore**: provide your own keystore through CI secrets before publishing to Play. iOS needs a Mac runner and Apple signing.
 
 ## Status
-Phases 8-10 (setup, design system, splash, navigation, secure auth) are done with real API integration for: login, session restore,
-logout, Admin password reset/change, consolidated dashboard (Admin), business list, business detail with the permission-aware business dashboard, expenses (list, add, edit, delete), Admin members (list, create, edit, set password, delete), Admin business management (create/edit/delete, team, permissions editor), profile, settings. Remaining screens (Phase 11+):
-customers, products, sales, payments, invoices, returns, reports, adjustments, audit log.
+All planned screens are built with real API integration: login and session restore, Admin password reset/change, consolidated and
+business dashboards, businesses, members and permissions, customers, products, sales, payments, invoices (including PDF share/save),
+returns, expenses, adjustments, audit log, profile and settings. Sales, Invoice and Expense lists have date-window chips
+(All time / This month / Last 30 days).
+
+Not yet done: a full device/emulator walkthrough (no screen has been run on a device yet), custom from/to date pickers, a separate
+Reports screen (undecided), release signing, and an iOS build (needs a Mac). See `Documentation/Setup/open-decisions.md`.
+
