@@ -178,10 +178,22 @@ Same gate as before: `tsc --noEmit`, `eslint --max-warnings 0`, full Jest (23 ne
 - **Store**: new `adjustment` slice (list per business). Cleared on sign-out, password change and session expiry. The business dashboard already refetches on focus, so profit figures follow.
 - Not done: no date-range filter (the API supports `from` / `to`), no edit (the API has no update endpoint).
 
-## Remaining work (as of `cfc40dc`)
+## Audit log (slice 11 of this log, 5 Dec 2026)
+
+| # | Commit | Slice | Jest tests | Mobile CI |
+|---|--------|-------|-----------:|-----------|
+| 11 | `ed4f0c7` | Audit log: Admin, read only | 445 | green, run 47478634262 |
+
+- **Entry**: Profile tab -> "Audit log" (Admin only). The audit trail covers all businesses, so it lives with the Admin's own tools rather than inside one business. A member sees a lock message and no request is made.
+- **List**: newest first, paged (30). Each row: entity and id, time in India time (UTC+5:30, new `formatDateTimeIst`), who did it ("System" when there is no user), business id, and an action badge (Created, Updated, Deleted, Reversed, Cancelled, Signed in, Permissions changed).
+- **Filters** (all sent to the server): action chips, entity name (debounced), from / to dates. A date is only sent once it is a complete, real yyyy-mm-dd, so half-typed text never causes a request or an error.
+- **Details**: tap a row to see the IP address and the before / after values the server recorded, indented when they are valid JSON and shown as they are otherwise. Rows with no recorded values say so.
+- **Store**: new `audit` slice. Changing a filter replaces the list; later pages append without duplicates. A slower response from an earlier filter is ignored (tracked by request id), so the list always matches the filters on screen. Cleared on sign-out, password change and session expiry.
+- Not done: no filter by business or user (the API supports `businessId` / `userId`), no export, and values are shown raw: no field-by-field diff.
+
+## Remaining work (as of `ed4f0c7`)
 1. Invoice PDF download/share (needs native libraries, see above).
-2. **Audit log** (1): Admin list with filters.
-3. **Profile** (1): Admin edit via `PUT /me`.
+2. **Profile** (1): Admin edit via `PUT /me`.
 Plus the polish and open decisions listed in the previous section.
 
 ## Security note
