@@ -7,6 +7,7 @@ import { salesService } from '../../src/services/salesService';
 import { initialBusinessState } from '../../src/store/reducers/businessReducer';
 import type { MyPermissions, PermissionKey, SalesListItem, SalesOrder } from '../../src/types/api';
 import { ApiError } from '../../src/utils/apiClient';
+import { rangeForPreset } from '../../src/utils/dateUtils';
 import { adminUser, memberUser, renderWithStore, resetMocks, stateFor } from '../../test-utils/renderWithProviders';
 
 jest.mock('@react-navigation/native', () => {
@@ -99,6 +100,17 @@ describe('SaleListScreen', () => {
     await waitFor(() => expect(sales.list).toHaveBeenLastCalledWith(7, expect.objectContaining({ paymentStatus: 'Unpaid', page: 1 })));
     fireEvent.press(utils.getByTestId('sale-filter-Unpaid'));
     await waitFor(() => expect(sales.list).toHaveBeenLastCalledWith(7, expect.not.objectContaining({ paymentStatus: expect.anything() })));
+  });
+
+  it('asks the server for the chosen date window together with the payment status', async () => {
+    sales.list.mockResolvedValue({ items: [row], total: 1, page: 1, pageSize: 20 });
+    const utils = renderWithStore(<SaleListScreen {...listProps()} />, memberState('ViewSales'));
+    await utils.findByTestId('sale-11');
+    fireEvent.press(utils.getByTestId('sale-filter-Unpaid'));
+    fireEvent.press(utils.getByTestId('sale-range-month'));
+    await waitFor(() => expect(sales.list).toHaveBeenLastCalledWith(7, expect.objectContaining({ paymentStatus: 'Unpaid', ...rangeForPreset('month'), page: 1 })));
+    fireEvent.press(utils.getByTestId('sale-range-all'));
+    await waitFor(() => expect(sales.list).toHaveBeenLastCalledWith(7, expect.not.objectContaining({ from: expect.anything() })));
   });
 
   it('shows the empty state, and a different message when a filter finds nothing', async () => {

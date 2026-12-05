@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
@@ -10,6 +10,7 @@ import { ErrorState } from '../../components/common/ErrorState';
 import { ScreenContainer } from '../../components/common/ScreenContainer';
 import { Spacer } from '../../components/common/Spacer';
 import { Chip } from '../../components/inputs/Chip';
+import { RangeChips } from '../../components/inputs/RangeChips';
 import { SearchField } from '../../components/inputs/SearchField';
 import { Loader } from '../../components/loaders/Loader';
 import { colors } from '../../constants/colors';
@@ -23,6 +24,7 @@ import { selectCan } from '../../store/selectors/businessSelectors';
 import { selectInvoiceList } from '../../store/selectors/invoiceSelectors';
 import { spacing } from '../../theme/spacing';
 import type { InvoiceStatus } from '../../types/api';
+import { RangePreset, rangeForPreset } from '../../utils/dateUtils';
 import { formatCurrency, formatDate } from '../../utils/formatters';
 
 type Props = NativeStackScreenProps<BusinessStackParamList, 'InvoiceList'>;
@@ -39,6 +41,8 @@ export function InvoiceListScreen({ route, navigation }: Props) {
   const entry = useAppSelector(selectInvoiceList(businessId));
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<InvoiceStatus | undefined>(undefined);
+  const [preset, setPreset] = useState<RangePreset>('all');
+  const range = useMemo(() => rangeForPreset(preset), [preset]);
   const debounced = useDebouncedValue(query);
   const term = debounced.trim() || undefined;
 
@@ -48,9 +52,9 @@ export function InvoiceListScreen({ route, navigation }: Props) {
 
   const load = useCallback(() => {
     if (canView) {
-      dispatch(fetchInvoices({ businessId, q: term, status, page: 1, pageSize: PAGE_SIZE }));
+      dispatch(fetchInvoices({ businessId, q: term, status, ...range, page: 1, pageSize: PAGE_SIZE }));
     }
-  }, [dispatch, businessId, canView, term, status]);
+  }, [dispatch, businessId, canView, term, status, range]);
 
   useEffect(() => {
     load();
@@ -69,7 +73,7 @@ export function InvoiceListScreen({ route, navigation }: Props) {
 
   const loadMore = () => {
     if (canView && entry && entry.status === 'succeeded' && entry.items.length < entry.total) {
-      dispatch(fetchInvoices({ businessId, q: term, status, page: entry.page + 1, pageSize: PAGE_SIZE }));
+      dispatch(fetchInvoices({ businessId, q: term, status, ...range, page: entry.page + 1, pageSize: PAGE_SIZE }));
     }
   };
 
@@ -83,7 +87,7 @@ export function InvoiceListScreen({ route, navigation }: Props) {
 
   const items = entry?.items ?? [];
   const loadStatus = entry?.status ?? 'loading';
-  const filtered = Boolean(term || status);
+  const filtered = Boolean(term || status || preset !== 'all');
 
   return (
     <ScreenContainer padded={false}>
@@ -96,6 +100,8 @@ export function InvoiceListScreen({ route, navigation }: Props) {
             <Chip key={f} label={strings.invoices.status[f]} selected={status === f} onPress={() => setStatus(status === f ? undefined : f)} testID={`invoice-filter-${f}`} />
           ))}
         </View>
+        <Spacer size="sm" />
+        <RangeChips value={preset} onChange={setPreset} testIdPrefix="invoice-range" />
       </View>
       {loadStatus === 'loading' && items.length === 0 ? (
         <Loader />

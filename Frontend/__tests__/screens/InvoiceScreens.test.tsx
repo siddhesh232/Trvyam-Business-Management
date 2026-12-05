@@ -5,6 +5,7 @@ import { InvoiceDetailScreen } from '../../src/screens/Invoices/InvoiceDetailScr
 import { InvoiceListScreen } from '../../src/screens/Invoices/InvoiceListScreen';
 import { SaleDetailScreen } from '../../src/screens/Sales/SaleDetailScreen';
 import { businessService } from '../../src/services/businessService';
+import { rangeForPreset } from '../../src/utils/dateUtils';
 import { invoiceFileService, PdfShareError } from '../../src/services/invoiceFileService';
 import { invoiceService } from '../../src/services/invoiceService';
 import { salesService } from '../../src/services/salesService';
@@ -81,6 +82,19 @@ describe('InvoiceListScreen', () => {
     await utils.findByTestId('invoice-3');
     fireEvent.press(utils.getByTestId('invoice-filter-Cancelled'));
     await waitFor(() => expect(invoices.list).toHaveBeenLastCalledWith(7, expect.objectContaining({ status: 'Cancelled', page: 1 })));
+  });
+
+  it('asks the server for the chosen date window, and sends no dates for All time', async () => {
+    invoices.list.mockResolvedValue({ items: [row], total: 1, page: 1, pageSize: 20 });
+    const utils = renderWithStore(<InvoiceListScreen {...listProps()} />, memberState('ViewInvoices'));
+    await utils.findByTestId('invoice-3');
+    expect(invoices.list).toHaveBeenLastCalledWith(7, expect.not.objectContaining({ from: expect.anything() }));
+    fireEvent.press(utils.getByTestId('invoice-range-month'));
+    await waitFor(() => expect(invoices.list).toHaveBeenLastCalledWith(7, expect.objectContaining({ ...rangeForPreset('month'), page: 1 })));
+    fireEvent.press(utils.getByTestId('invoice-range-last30'));
+    await waitFor(() => expect(invoices.list).toHaveBeenLastCalledWith(7, expect.objectContaining({ ...rangeForPreset('last30'), page: 1 })));
+    fireEvent.press(utils.getByTestId('invoice-range-all'));
+    await waitFor(() => expect(invoices.list).toHaveBeenLastCalledWith(7, expect.not.objectContaining({ from: expect.anything() })));
   });
 
   it('makes no request without ViewInvoices', async () => {

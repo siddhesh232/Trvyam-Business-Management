@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
@@ -12,6 +12,7 @@ import { InlineMessage } from '../../components/common/InlineMessage';
 import { ScreenContainer } from '../../components/common/ScreenContainer';
 import { Spacer } from '../../components/common/Spacer';
 import { Chip } from '../../components/inputs/Chip';
+import { RangeChips } from '../../components/inputs/RangeChips';
 import { SearchField } from '../../components/inputs/SearchField';
 import { Loader } from '../../components/loaders/Loader';
 import { colors } from '../../constants/colors';
@@ -25,6 +26,7 @@ import { selectCan } from '../../store/selectors/businessSelectors';
 import { selectSaleList } from '../../store/selectors/saleSelectors';
 import { spacing } from '../../theme/spacing';
 import type { PaymentStatus } from '../../types/api';
+import { RangePreset, rangeForPreset } from '../../utils/dateUtils';
 import { formatCurrency, formatDate } from '../../utils/formatters';
 
 type Props = NativeStackScreenProps<BusinessStackParamList, 'SaleList'>;
@@ -42,6 +44,8 @@ export function SaleListScreen({ route, navigation }: Props) {
   const entry = useAppSelector(selectSaleList(businessId));
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<PaymentStatus | undefined>(undefined);
+  const [preset, setPreset] = useState<RangePreset>('all');
+  const range = useMemo(() => rangeForPreset(preset), [preset]);
   const debounced = useDebouncedValue(query);
   const term = debounced.trim() || undefined;
 
@@ -51,9 +55,9 @@ export function SaleListScreen({ route, navigation }: Props) {
 
   const load = useCallback(() => {
     if (canView) {
-      dispatch(fetchSales({ businessId, q: term, paymentStatus: status, page: 1, pageSize: PAGE_SIZE }));
+      dispatch(fetchSales({ businessId, q: term, paymentStatus: status, ...range, page: 1, pageSize: PAGE_SIZE }));
     }
-  }, [dispatch, businessId, canView, term, status]);
+  }, [dispatch, businessId, canView, term, status, range]);
 
   useEffect(() => {
     load();
@@ -72,7 +76,7 @@ export function SaleListScreen({ route, navigation }: Props) {
 
   const loadMore = () => {
     if (canView && entry && entry.status === 'succeeded' && entry.items.length < entry.total) {
-      dispatch(fetchSales({ businessId, q: term, paymentStatus: status, page: entry.page + 1, pageSize: PAGE_SIZE }));
+      dispatch(fetchSales({ businessId, q: term, paymentStatus: status, ...range, page: entry.page + 1, pageSize: PAGE_SIZE }));
     }
   };
 
@@ -96,7 +100,7 @@ export function SaleListScreen({ route, navigation }: Props) {
 
   const items = entry?.items ?? [];
   const loadStatus = entry?.status ?? 'loading';
-  const filtered = Boolean(term || status);
+  const filtered = Boolean(term || status || preset !== 'all');
 
   return (
     <ScreenContainer padded={false}>
@@ -115,6 +119,8 @@ export function SaleListScreen({ route, navigation }: Props) {
             <Chip key={f} label={strings.sales.status[f]} selected={status === f} onPress={() => setStatus(status === f ? undefined : f)} testID={`sale-filter-${f}`} />
           ))}
         </View>
+        <Spacer size="sm" />
+        <RangeChips value={preset} onChange={setPreset} testIdPrefix="sale-range" />
       </View>
       {loadStatus === 'loading' && items.length === 0 ? (
         <Loader />
