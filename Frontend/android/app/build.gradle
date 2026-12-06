@@ -93,6 +93,14 @@ android {
             keyPassword 'android'
         }
     }
+    // Phone-test builds (./gradlew assembleRelease -PallowCleartext) may call a plain-http API on the local network.
+    if (project.hasProperty('allowCleartext')) {
+        sourceSets {
+            release {
+                manifest.srcFile 'src/phonetest/AndroidManifest.xml'
+            }
+        }
+    }
     buildTypes {
         debug {
             signingConfig signingConfigs.debug

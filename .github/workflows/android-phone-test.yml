@@ -1,0 +1,60 @@
+name: Android phone-test APK
+# Manual: Actions > "Android phone-test APK" > Run workflow, then enter the address your phone can reach the API at.
+on:
+  workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: 'API address the phone can reach, e.g. http://192.168.1.20:5000/api/v1 or https://xxxx.trycloudflare.com/api/v1'
+        required: true
+        type: string
+
+jobs:
+  apk:
+    name: Build phone-test APK
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Frontend
+    env:
+      API_URL: ${{ inputs.api_base_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Frontend/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      - name: Write .env for this build
+        run: |
+          case "$API_URL" in
+            http://*|https://*) ;;
+            *) echo "::error title=api_base_url::Must start with http:// or https://"; exit 1 ;;
+          esac
+          printf 'API_BASE_URL=%s\nAPP_ENV=phone-test\n' "$API_URL" > .env
+      - name: Build APK
+        working-directory: Frontend/android
+        run: |
+          set +e
+          chmod +x gradlew
+          EXTRA=""
+          case "$API_URL" in http://*) EXTRA="-PallowCleartext" ;; esac
+          ./gradlew assembleRelease $EXTRA --no-daemon --console=plain > ../gradle.log 2>&1
+          code=$?
+          tail -n 40 ../gradle.log
+          if [ $code -ne 0 ]; then
+            msg=$(sed -n '/FAILURE: Build failed/,$p' ../gradle.log | head -c 3500 | sed ':a;N;$!ba;s/\n/%0A/g')
+            [ -z "$msg" ] && msg=$(grep -E "^e: |error:" ../gradle.log | head -c 3500 | sed ':a;N;$!ba;s/\n/%0A/g')
+            echo "::error title=AndroidBuild::${msg}"
+          fi
+          exit $code
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trvyam-phone-test-apk
+          path: Frontend/android/app/build/outputs/apk/release/*.apk
+          retention-days: 7
