@@ -32,12 +32,14 @@ jobs:
         run: dotnet build Backend/BusinessManagement.sln --configuration Release
 
       - name: dotnet publish
-        run: dotnet publish Backend/BusinessManagement.sln -c Release -o "${{env.DOTNET_ROOT}}/myapp"
+        run: dotnet publish Backend/BusinessManagement.sln -c Release -o ./publish
 
       - name: Upload artifact for deployment job
         uses: actions/upload-artifact@v4
         with:
           name: .net-app
+          path: ./publish/
+          if-no-files-found: error
 
   deploy:
     runs-on: windows-latest
