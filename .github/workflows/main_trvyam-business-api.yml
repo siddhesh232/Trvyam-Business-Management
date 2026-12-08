@@ -38,7 +38,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: .net-app
-@@ -38,28 +43,28 @@ jobs:
+
   deploy:
     runs-on: windows-latest
     needs: build
