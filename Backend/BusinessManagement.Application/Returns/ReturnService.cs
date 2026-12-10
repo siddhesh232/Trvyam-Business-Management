@@ -3,6 +3,7 @@ using BusinessManagement.Application.Abstractions;
 using BusinessManagement.Application.Authorization;
 using BusinessManagement.Application.Common;
 using BusinessManagement.Application.Invoices;
+using BusinessManagement.Application.Products;
 using BusinessManagement.Domain.Billing;
 using BusinessManagement.Domain.Entities;
 using BusinessManagement.Domain.Enums;
@@ -69,6 +70,7 @@ public sealed class ReturnService(IAppDbContext db, IBusinessAccessService acces
         };
         ret.TotalAmount = ret.TaxableAmount + ret.GstAmount;
         db.SalesReturns.Add(ret);
+        await StockKeeper.ApplyAsync(db, StockKeeper.Sum(created.Select(c => (c.Item.ProductId, c.Qty)), +1m), ct);   // returned units go back into stock
         await db.SaveChangesAsync(ct);
 
         // Credit note, only if the sale has an ISSUED tax invoice.

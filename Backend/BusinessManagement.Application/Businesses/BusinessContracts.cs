@@ -25,7 +25,8 @@ public sealed record BusinessPermissionsDto(
     bool CanViewSales, bool CanAddSales, bool CanEditOwnSales, bool CanDeleteOwnSales,
     bool CanViewExpenseTotal, bool CanAddExpenses, bool CanEditOwnExpenses, bool CanDeleteOwnExpenses, bool CanViewMemberWiseExpenses,
     bool CanRecordPayments, bool CanViewPayments, bool CanEditOwnPayments, bool CanDeleteOwnPayments,
-    bool CanGenerateInvoices, bool CanViewInvoices, bool CanViewReports);
+    bool CanGenerateInvoices, bool CanViewInvoices, bool CanViewReports,
+    bool CanAddProducts = false, bool CanEditProducts = false);
 
 public interface IBusinessService
 {

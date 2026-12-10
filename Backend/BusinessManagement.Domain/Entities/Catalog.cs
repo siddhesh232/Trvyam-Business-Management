@@ -42,6 +42,9 @@ public class Product : ISoftDeletable
     public decimal GstRate { get; set; }
     public string? HsnCode { get; set; }
     public string Unit { get; set; } = string.Empty;
+    /// <summary>Units in stock. Null = stock is not tracked for this product (sales are never blocked).
+    /// Sales take stock out, edits/deletes of a sale and accepted returns put it back.</summary>
+    public decimal? StockQuantity { get; set; }
     public bool IsActive { get; set; } = true;
     public DateTime CreatedAt { get; set; }
     public long CreatedBy { get; set; }
@@ -58,4 +61,13 @@ public class BusinessProduct
     public long ProductId { get; set; }
     public Business? Business { get; set; }
     public Product? Product { get; set; }
+}
+
+/// <summary>A product category (global list). Products store the category NAME, so the list only drives the dropdowns.</summary>
+public class ProductCategory
+{
+    public long Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public DateTime CreatedAt { get; set; }
+    public long CreatedBy { get; set; }
 }

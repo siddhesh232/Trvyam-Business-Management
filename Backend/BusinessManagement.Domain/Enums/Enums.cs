@@ -19,5 +19,6 @@ public enum Permission
     ViewSales, AddSales, EditOwnSales, DeleteOwnSales,
     ViewExpenseTotal, AddExpenses, EditOwnExpenses, DeleteOwnExpenses, ViewMemberWiseExpenses,
     RecordPayments, ViewPayments, EditOwnPayments, DeleteOwnPayments,
-    GenerateInvoices, ViewInvoices, ViewReports
+    GenerateInvoices, ViewInvoices, ViewReports,
+    AddProducts, EditProducts
 }

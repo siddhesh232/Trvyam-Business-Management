@@ -47,10 +47,33 @@ public sealed class ProductsController(IProductService products) : ControllerBas
 [Route("api/v1/businesses/{businessId:long}")]
 public sealed class BusinessCatalogController(IProductService products, ICustomerService customers, IBusinessAccessService access) : ControllerBase
 {
-    /// <summary>Active products available to this business (no cost price).</summary>
-    [HttpGet("products"), RequireBusinessPermission(Permission.ViewProducts)]
-    public Task<PagedResult<CatalogProductDto>> Products(long businessId, [FromQuery] ProductListQuery query, CancellationToken ct) =>
-        products.ListForBusinessAsync(businessId, query, ct);
+    /// <summary>Active products available to this business (no cost price). ViewProducts, AddProducts or EditProducts.</summary>
+    [HttpGet("products")]
+    public async Task<PagedResult<CatalogProductDto>> Products(long businessId, [FromQuery] ProductListQuery query, CancellationToken ct)
+    {
+        var a = await access.RequireAsync(businessId, null, ct);
+        if (!a.Can(Permission.ViewProducts) && !a.Can(Permission.AddProducts) && !a.Can(Permission.EditProducts)) throw new ForbiddenException();
+        return await products.ListForBusinessAsync(businessId, query, ct);
+    }
+
+    /// <summary>Member adds a product; it is available in this business only. Needs AddProducts.</summary>
+    [HttpPost("products"), RequireBusinessPermission(Permission.AddProducts)]
+    public async Task<ActionResult<CatalogProductDto>> CreateProduct(long businessId, MemberSaveProductRequest request, CancellationToken ct) =>
+        StatusCode(StatusCodes.Status201Created, await products.CreateForBusinessAsync(businessId, request, ct));
+
+    /// <summary>Member edits a product of this business (not cost price, active flag or mapping). Needs EditProducts.</summary>
+    [HttpPut("products/{productId:long}"), RequireBusinessPermission(Permission.EditProducts)]
+    public Task<CatalogProductDto> UpdateProduct(long businessId, long productId, MemberSaveProductRequest request, CancellationToken ct) =>
+        products.UpdateForBusinessAsync(businessId, productId, request, ct);
+
+    /// <summary>Member adds a product category while adding or editing a product. Needs AddProducts or EditProducts.</summary>
+    [HttpPost("categories")]
+    public async Task<ProductCategoryDto> CreateCategory(long businessId, SaveProductCategoryRequest request, CancellationToken ct)
+    {
+        var a = await access.RequireAsync(businessId, null, ct);
+        if (!a.Can(Permission.AddProducts) && !a.Can(Permission.EditProducts)) throw new ForbiddenException();
+        return await products.CreateCategoryAsync(request, ct);
+    }
 
     [HttpGet("customers"), RequireBusinessPermission(Permission.ViewCustomers)]
     public Task<PagedResult<CustomerDto>> Customers(long businessId, [FromQuery] CustomerListQuery query, CancellationToken ct) =>
@@ -89,6 +112,25 @@ public sealed class BusinessCatalogController(IProductService products, ICustome
     [HttpPut("customers/{customerId:long}"), RequireBusinessPermission(Permission.EditCustomers)]
     public Task<CustomerDto> UpdateCustomer(long businessId, long customerId, UpdateCustomerRequest request, CancellationToken ct) =>
         customers.UpdateInBusinessAsync(businessId, customerId, request, ct);
+}
+
+/// <summary>Product categories (one global list). Anyone signed in may read it (it drives dropdowns); the Admin adds and removes.</summary>
+[ApiController, Authorize]
+[Route("api/v1/categories")]
+public sealed class ProductCategoriesController(IProductService products) : ControllerBase
+{
+    [HttpGet]
+    public Task<IReadOnlyList<ProductCategoryDto>> List(CancellationToken ct) => products.ListCategoriesAsync(ct);
+
+    [HttpPost, Authorize(Roles = "Admin")]
+    public Task<ProductCategoryDto> Create(SaveProductCategoryRequest request, CancellationToken ct) => products.CreateCategoryAsync(request, ct);
+
+    [HttpDelete("{id:long}"), Authorize(Roles = "Admin")]
+    public async Task<IActionResult> Delete(long id, CancellationToken ct)
+    {
+        await products.DeleteCategoryAsync(id, ct);
+        return NoContent();
+    }
 }
 
 /// <summary>Admin view of the global customer database.</summary>
