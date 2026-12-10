@@ -23,7 +23,7 @@ public sealed class ProductService(IAppDbContext db, ICurrentUser current) : IPr
         var total = await query.CountAsync(ct);
         var items = await query.Skip((page - 1) * size).Take(size).Select(p => new ProductDto(
             p.Id, p.Name, p.Description, p.Sku, p.Category, p.SellingPrice, p.PurchasePrice, p.GstRate, p.HsnCode, p.Unit, p.IsActive,
-            p.BusinessMappings.Select(m => m.BusinessId).ToList())).ToListAsync(ct);
+            p.BusinessMappings.Select(m => m.BusinessId).ToList(), p.StockQuantity)).ToListAsync(ct);
         return new PagedResult<ProductDto>(items, total, page, size);
     }
 
@@ -32,7 +32,7 @@ public sealed class ProductService(IAppDbContext db, ICurrentUser current) : IPr
         RequireAdmin();
         return await db.Products.AsNoTracking().Where(p => p.Id == id).Select(p => new ProductDto(
             p.Id, p.Name, p.Description, p.Sku, p.Category, p.SellingPrice, p.PurchasePrice, p.GstRate, p.HsnCode, p.Unit, p.IsActive,
-            p.BusinessMappings.Select(m => m.BusinessId).ToList())).FirstOrDefaultAsync(ct)
+            p.BusinessMappings.Select(m => m.BusinessId).ToList(), p.StockQuantity)).FirstOrDefaultAsync(ct)
             ?? throw new NotFoundException("Product not found.");
     }
 
@@ -40,6 +40,7 @@ public sealed class ProductService(IAppDbContext db, ICurrentUser current) : IPr
     {
         RequireAdmin();
         await EnsureSkuFreeAsync(r.Sku, null, ct);
+        await EnsureCategoryListedAsync(r.Category, ct);
         await using var tx = await db.BeginTransactionAsync(ct);
         var p = new Product { CreatedBy = current.UserId!.Value };
         Apply(p, r);
@@ -55,6 +56,7 @@ public sealed class ProductService(IAppDbContext db, ICurrentUser current) : IPr
         RequireAdmin();
         var p = await db.Products.FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw new NotFoundException("Product not found.");
         await EnsureSkuFreeAsync(r.Sku, id, ct);
+        await EnsureCategoryListedAsync(r.Category, ct);
         await using var tx = await db.BeginTransactionAsync(ct);
         Apply(p, r);   // past sales keep their own name/price/GST snapshot, so editing the catalogue is safe
         await db.SaveChangesAsync(ct);
@@ -91,11 +93,86 @@ public sealed class ProductService(IAppDbContext db, ICurrentUser current) : IPr
 
         var total = await query.CountAsync(ct);
         var items = await query.Skip((page - 1) * size).Take(size).Select(p => new CatalogProductDto(
-            p.Id, p.Name, p.Description, p.Sku, p.Category, p.SellingPrice, p.GstRate, p.HsnCode, p.Unit)).ToListAsync(ct);
+            p.Id, p.Name, p.Description, p.Sku, p.Category, p.SellingPrice, p.GstRate, p.HsnCode, p.Unit, p.StockQuantity)).ToListAsync(ct);
         return new PagedResult<CatalogProductDto>(items, total, page, size);
     }
 
+    // ------------------------------------------------------------------ member-managed products (one business)
+    public async Task<CatalogProductDto> CreateForBusinessAsync(long businessId, MemberSaveProductRequest r, CancellationToken ct)
+    {
+        await EnsureSkuFreeAsync(r.Sku, null, ct);
+        await EnsureCategoryListedAsync(r.Category, ct);
+        await using var tx = await db.BeginTransactionAsync(ct);
+        var p = new Product { CreatedBy = current.UserId!.Value, IsActive = true, PurchasePrice = r.PurchasePrice ?? 0m };
+        ApplyMember(p, r);
+        db.Products.Add(p);
+        await db.SaveChangesAsync(ct);
+        db.BusinessProducts.Add(new BusinessProduct { BusinessId = businessId, ProductId = p.Id });
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        return ToCatalog(p);
+    }
+
+    public async Task<CatalogProductDto> UpdateForBusinessAsync(long businessId, long productId, MemberSaveProductRequest r, CancellationToken ct)
+    {
+        // Only products this business can sell; anything else is "not found" for the member.
+        var p = await db.Products.FirstOrDefaultAsync(x => x.Id == productId && x.BusinessMappings.Any(m => m.BusinessId == businessId), ct)
+                ?? throw new NotFoundException("Product not found.");
+        await EnsureSkuFreeAsync(r.Sku, productId, ct);
+        await EnsureCategoryListedAsync(r.Category, ct);
+        ApplyMember(p, r);   // cost price, active flag and mapping are left as they are
+        await db.SaveChangesAsync(ct);
+        return ToCatalog(p);
+    }
+
+    // ------------------------------------------------------------------ categories
+    public async Task<IReadOnlyList<ProductCategoryDto>> ListCategoriesAsync(CancellationToken ct) =>
+        await db.ProductCategories.AsNoTracking().OrderBy(c => c.Name).Select(c => new ProductCategoryDto(c.Id, c.Name)).ToListAsync(ct);
+
+    public async Task<ProductCategoryDto> CreateCategoryAsync(SaveProductCategoryRequest r, CancellationToken ct)
+    {
+        var name = r.Name.Trim();
+        var existing = await db.ProductCategories.AsNoTracking().FirstOrDefaultAsync(c => c.Name == name, ct);   // SQL Server compares case-insensitively
+        if (existing is not null) return new ProductCategoryDto(existing.Id, existing.Name);
+        var c = new ProductCategory { Name = name, CreatedBy = current.UserId!.Value };
+        db.ProductCategories.Add(c);
+        await db.SaveChangesAsync(ct);
+        return new ProductCategoryDto(c.Id, c.Name);
+    }
+
+    public async Task DeleteCategoryAsync(long id, CancellationToken ct)
+    {
+        RequireAdmin();
+        var c = await db.ProductCategories.FirstOrDefaultAsync(x => x.Id == id, ct) ?? throw new NotFoundException("Category not found.");
+        var used = await db.Products.CountAsync(p => p.Category == c.Name, ct);
+        if (used > 0) throw new ConflictException($"{used} product(s) still use the category '{c.Name}'. Change them first.");
+        db.ProductCategories.Remove(c);
+        await db.SaveChangesAsync(ct);
+    }
+
     // ------------------------------------------------------------------ helpers
+    /// <summary>Keeps the category list complete: a category typed on a product (older clients, the API, imports) is added to it.</summary>
+    private async Task EnsureCategoryListedAsync(string? category, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(category)) return;
+        var name = category.Trim();
+        if (await db.ProductCategories.AnyAsync(c => c.Name == name, ct)) return;
+        db.ProductCategories.Add(new ProductCategory { Name = name, CreatedBy = current.UserId!.Value });
+        await db.SaveChangesAsync(ct);
+    }
+
+    private static void ApplyMember(Product p, MemberSaveProductRequest r)
+    {
+        p.Name = r.Name.Trim(); p.Description = r.Description?.Trim(); p.Sku = r.Sku.Trim();
+        p.Category = string.IsNullOrWhiteSpace(r.Category) ? null : r.Category.Trim();
+        p.SellingPrice = r.SellingPrice; p.GstRate = r.GstRate;
+        p.HsnCode = string.IsNullOrWhiteSpace(r.HsnCode) ? null : r.HsnCode.Trim(); p.Unit = r.Unit.Trim();
+        p.StockQuantity = r.StockQuantity;
+    }
+
+    private static CatalogProductDto ToCatalog(Product p) =>
+        new(p.Id, p.Name, p.Description, p.Sku, p.Category, p.SellingPrice, p.GstRate, p.HsnCode, p.Unit, p.StockQuantity);
+
     private async Task MapAsync(long productId, IReadOnlyList<long> businessIds, CancellationToken ct)
     {
         var wanted = businessIds.Distinct().ToList();
@@ -118,9 +195,11 @@ public sealed class ProductService(IAppDbContext db, ICurrentUser current) : IPr
 
     private static void Apply(Product p, SaveProductRequest r)
     {
-        p.Name = r.Name.Trim(); p.Description = r.Description?.Trim(); p.Sku = r.Sku.Trim(); p.Category = r.Category?.Trim();
+        p.Name = r.Name.Trim(); p.Description = r.Description?.Trim(); p.Sku = r.Sku.Trim();
+        p.Category = string.IsNullOrWhiteSpace(r.Category) ? null : r.Category.Trim();
         p.SellingPrice = r.SellingPrice; p.PurchasePrice = r.PurchasePrice; p.GstRate = r.GstRate;
         p.HsnCode = string.IsNullOrWhiteSpace(r.HsnCode) ? null : r.HsnCode.Trim(); p.Unit = r.Unit.Trim(); p.IsActive = r.IsActive;
+        p.StockQuantity = r.StockQuantity;
     }
 
     private static IQueryable<Product> Search(IQueryable<Product> q, string? term)

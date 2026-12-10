@@ -26,6 +26,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
     public DbSet<CustomerBusiness> CustomerBusinesses => Set<CustomerBusiness>();
     public DbSet<Product> Products => Set<Product>();
     public DbSet<BusinessProduct> BusinessProducts => Set<BusinessProduct>();
+    public DbSet<ProductCategory> ProductCategories => Set<ProductCategory>();
     public DbSet<Expense> Expenses => Set<Expense>();
     public DbSet<SalesOrder> SalesOrders => Set<SalesOrder>();
     public DbSet<SalesOrderItem> SalesOrderItems => Set<SalesOrderItem>();

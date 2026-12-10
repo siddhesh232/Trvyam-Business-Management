@@ -1,3 +1,4 @@
+using BusinessManagement.Application.Products;
 using BusinessManagement.Application.Abstractions;
 using BusinessManagement.Application.Authorization;
 using BusinessManagement.Application.Common;
@@ -80,8 +81,11 @@ public sealed class SalesService(IAppDbContext db, IBusinessAccessService access
         };
         ApplyTotals(order, totals);
         order.Items = BuildItems(lines, totals);
+        await using var tx = await db.BeginTransactionAsync(ct);
+        await StockKeeper.ApplyAsync(db, StockKeeper.Sum(r.Items.Select(i => (i.ProductId, i.Quantity)), -1m), ct);   // sold units leave stock
         db.SalesOrders.Add(order);
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
         return await LoadDtoAsync(businessId, order.Id, a, ct);
     }
 
@@ -101,6 +105,11 @@ public sealed class SalesService(IAppDbContext db, IBusinessAccessService access
             throw new ConflictException($"The new total ({totals.Final:0.00}) is lower than the amount already received ({received:0.00}). Reverse a payment first.");
 
         await using var tx = await db.BeginTransactionAsync(ct);
+        // Put the old lines back into stock, then take the new ones out (net change per product).
+        var stock = StockKeeper.Merge(
+            StockKeeper.Sum(order.Items.Select(i => (i.ProductId, i.Quantity)), +1m),
+            StockKeeper.Sum(r.Items.Select(i => (i.ProductId, i.Quantity)), -1m));
+        await StockKeeper.ApplyAsync(db, stock, ct);
         db.SalesOrderItems.RemoveRange(order.Items);           // previous lines stay in the audit log
         order.OrderDate = r.OrderDate;
         ApplyTotals(order, totals);
@@ -113,7 +122,7 @@ public sealed class SalesService(IAppDbContext db, IBusinessAccessService access
     public async Task DeleteAsync(long businessId, long id, CancellationToken ct)
     {
         var a = await access.RequireAsync(businessId, null, ct);
-        var order = await db.SalesOrders.FirstOrDefaultAsync(o => o.Id == id && o.BusinessId == businessId, ct) ?? throw new NotFoundException("Sale not found.");
+        var order = await db.SalesOrders.Include(o => o.Items).FirstOrDefaultAsync(o => o.Id == id && o.BusinessId == businessId, ct) ?? throw new NotFoundException("Sale not found.");
         if (!a.CanModifyOwn(order.CreatedBy, Permission.DeleteOwnSales)) throw new ForbiddenException();
         if (order.InvoiceId is not null) throw new ConflictException("An invoice has been issued for this sale. Cancel the invoice first.");
         if (await ReturnedAsync(id, ct) > 0) throw new ConflictException("This sale has returns and cannot be deleted.");
@@ -122,7 +131,10 @@ public sealed class SalesService(IAppDbContext db, IBusinessAccessService access
         order.IsDeleted = true;                                 // soft delete; financial history is never erased
         order.DeletedAt = clock.GetUtcNow().UtcDateTime;
         order.DeletedBy = a.UserId;
+        await using var tx = await db.BeginTransactionAsync(ct);
+        await StockKeeper.ApplyAsync(db, StockKeeper.Sum(order.Items.Select(i => (i.ProductId, i.Quantity)), +1m), ct);   // units come back
         await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
     }
 
     // ------------------------------------------------------------------ pricing

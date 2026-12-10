@@ -94,7 +94,7 @@ export function BusinessListScreen() {
 }
 
 const styles = StyleSheet.create({
-  newRow: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md },
+  newRow: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md, gap: spacing.sm },
   header: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.md },
   search: {
     flexDirection: 'row',

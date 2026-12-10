@@ -63,6 +63,10 @@ public class BusinessPermission
     public bool CanGenerateInvoices { get; set; }
     public bool CanViewInvoices { get; set; }
     public bool CanViewReports { get; set; }
+    /// <summary>Add a product to THIS business's catalogue (it is mapped to this business only).</summary>
+    public bool CanAddProducts { get; set; }
+    /// <summary>Edit products already mapped to this business (never the cost price, active flag or mapping).</summary>
+    public bool CanEditProducts { get; set; }
     public DateTime? UpdatedAt { get; set; }
     public long? UpdatedBy { get; set; }
     public BusinessMember? Member { get; set; }
@@ -90,6 +94,8 @@ public class BusinessPermission
         Permission.GenerateInvoices => CanGenerateInvoices,
         Permission.ViewInvoices => CanViewInvoices,
         Permission.ViewReports => CanViewReports,
+        Permission.AddProducts => CanAddProducts,
+        Permission.EditProducts => CanEditProducts,
         _ => false
     };
 }

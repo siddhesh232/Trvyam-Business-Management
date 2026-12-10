@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { StyleSheet, Switch, View } from 'react-native';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { PrimaryButton } from '../../components/buttons/PrimaryButton';
 import { AppText } from '../../components/common/AppText';
 import { ErrorState } from '../../components/common/ErrorState';
@@ -10,6 +10,7 @@ import { InlineMessage } from '../../components/common/InlineMessage';
 import { ScreenContainer } from '../../components/common/ScreenContainer';
 import { Spacer } from '../../components/common/Spacer';
 import { RequireAdmin } from '../../components/feature-specific/RequireAdmin';
+import { CategoryPicker } from '../../components/inputs/CategoryPicker';
 import { Chip } from '../../components/inputs/Chip';
 import { FormTextInput } from '../../components/inputs/FormTextInput';
 import { ConfirmDialog } from '../../components/modals/ConfirmDialog';
@@ -29,7 +30,7 @@ import { emptyProductForm, productToForm, toSaveProductRequest } from '../../uti
 import { ProductFormValues, productSchema } from '../../utils/validation';
 
 type Props = NativeStackScreenProps<ProductStackParamList, 'ProductForm'>;
-const FIELDS = ['name', 'sku', 'category', 'description', 'sellingPrice', 'purchasePrice', 'gstRate', 'hsnCode', 'unit'] as const;
+const FIELDS = ['name', 'sku', 'category', 'description', 'sellingPrice', 'purchasePrice', 'gstRate', 'hsnCode', 'unit', 'stockQuantity'] as const;
 
 /** Create or edit a catalogue product and choose the businesses that can sell it. Admin only (cost price included). */
 export function ProductFormScreen({ route, navigation }: Props) {
@@ -113,7 +114,13 @@ export function ProductFormScreen({ route, navigation }: Props) {
 
         <FormTextInput control={control} name="name" label={strings.products.name} autoCapitalize="words" />
         <FormTextInput control={control} name="sku" label={strings.products.sku} autoCapitalize="characters" autoCorrect={false} />
-        <FormTextInput control={control} name="category" label={strings.products.category} />
+        <Controller
+          control={control}
+          name="category"
+          render={({ field: { value, onChange }, fieldState: { error } }) => (
+            <CategoryPicker label={strings.products.category} value={value} onChange={onChange} canAdd canRemove error={error?.message} testID="product-category" />
+          )}
+        />
         <FormTextInput control={control} name="description" label={strings.products.description} multiline />
         <FormTextInput control={control} name="sellingPrice" label={strings.products.sellingPrice} keyboardType="decimal-pad" />
         <FormTextInput control={control} name="purchasePrice" label={strings.products.purchasePrice} keyboardType="decimal-pad" />
@@ -123,6 +130,10 @@ export function ProductFormScreen({ route, navigation }: Props) {
         <FormTextInput control={control} name="gstRate" label={strings.products.gstRate} keyboardType="decimal-pad" />
         <FormTextInput control={control} name="hsnCode" label={strings.products.hsn} keyboardType="number-pad" />
         <FormTextInput control={control} name="unit" label={strings.products.unit} autoCapitalize="none" />
+        <FormTextInput control={control} name="stockQuantity" label={strings.products.stock} keyboardType="decimal-pad" />
+        <AppText variant="caption" color="textMuted" style={styles.costHint}>
+          {strings.products.stockHint}
+        </AppText>
 
         <View style={styles.switchRow}>
           <AppText style={styles.flex}>{strings.products.active}</AppText>

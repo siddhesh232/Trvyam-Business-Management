@@ -23,6 +23,7 @@ import { selectIsAdmin } from '../../store/selectors/authSelectors';
 import { selectProductState } from '../../store/selectors/productSelectors';
 import { spacing } from '../../theme/spacing';
 import { formatCurrency } from '../../utils/formatters';
+import { stockLabel } from '../../utils/productForm';
 
 type Props = NativeStackScreenProps<ProductStackParamList, 'ProductList'>;
 const PAGE_SIZE = 20;
@@ -102,6 +103,11 @@ export function ProductListScreen({ navigation }: Props) {
                     <AppText variant="caption" color="textMuted">
                       {strings.products.cost} {formatCurrency(item.purchasePrice)} · {strings.products.gst} {item.gstRate}%
                     </AppText>
+                    {stockLabel(item.stockQuantity, item.unit, strings.products.inStock, strings.products.outOfStock) ? (
+                      <AppText variant="caption" color={(item.stockQuantity ?? 0) <= 0 ? 'danger' : 'textMuted'} testID={`product-stock-${item.id}`}>
+                        {stockLabel(item.stockQuantity, item.unit, strings.products.inStock, strings.products.outOfStock)}
+                      </AppText>
+                    ) : null}
                   </View>
                   <View style={styles.price}>
                     <AppText variant="bodyStrong">{formatCurrency(item.sellingPrice)}</AppText>

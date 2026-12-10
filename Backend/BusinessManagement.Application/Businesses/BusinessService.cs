@@ -183,7 +183,7 @@ public sealed class BusinessService(IAppDbContext db, ICurrentUser current, Memb
         p.CanViewSales, p.CanAddSales, p.CanEditOwnSales, p.CanDeleteOwnSales,
         p.CanViewExpenseTotal, p.CanAddExpenses, p.CanEditOwnExpenses, p.CanDeleteOwnExpenses, p.CanViewMemberWiseExpenses,
         p.CanRecordPayments, p.CanViewPayments, p.CanEditOwnPayments, p.CanDeleteOwnPayments,
-        p.CanGenerateInvoices, p.CanViewInvoices, p.CanViewReports);
+        p.CanGenerateInvoices, p.CanViewInvoices, p.CanViewReports, p.CanAddProducts, p.CanEditProducts);
 
     private static void Copy(BusinessPermissionsDto d, BusinessPermission p)
     {
@@ -194,6 +194,6 @@ public sealed class BusinessService(IAppDbContext db, ICurrentUser current, Memb
         p.CanDeleteOwnExpenses = d.CanDeleteOwnExpenses; p.CanViewMemberWiseExpenses = d.CanViewMemberWiseExpenses;
         p.CanRecordPayments = d.CanRecordPayments; p.CanViewPayments = d.CanViewPayments; p.CanEditOwnPayments = d.CanEditOwnPayments;
         p.CanDeleteOwnPayments = d.CanDeleteOwnPayments; p.CanGenerateInvoices = d.CanGenerateInvoices; p.CanViewInvoices = d.CanViewInvoices;
-        p.CanViewReports = d.CanViewReports;
+        p.CanViewReports = d.CanViewReports; p.CanAddProducts = d.CanAddProducts; p.CanEditProducts = d.CanEditProducts;
     }
 }

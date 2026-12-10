@@ -44,6 +44,7 @@ public sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
         {
             t.HasCheckConstraint("CK_Prod_Prices", "[SellingPrice] >= 0 AND [PurchasePrice] >= 0");
             t.HasCheckConstraint("CK_Prod_Gst", "[GstRate] BETWEEN 0 AND 100");
+            t.HasCheckConstraint("CK_Prod_Stock", "[StockQuantity] IS NULL OR [StockQuantity] >= 0");
         });
         b.Property(x => x.Name).HasMaxLength(150).IsRequired();
         b.Property(x => x.Description).HasMaxLength(1000);
@@ -52,6 +53,7 @@ public sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
         b.Property(x => x.GstRate).HasPrecision(5, 2);
         b.Property(x => x.HsnCode).HasMaxLength(8).IsUnicode(false);
         b.Property(x => x.Unit).HasMaxLength(20).IsRequired();
+        b.Property(x => x.StockQuantity).HasPrecision(18, 3);
         b.Property(x => x.RowVersion).IsRowVersion();
         b.UserFk(nameof(Product.CreatedBy), nameof(Product.UpdatedBy));
         b.HasIndex(x => x.Sku).IsUnique().HasFilter(ConfigurationHelpers.NotDeleted).HasDatabaseName("UX_Prod_Sku");
@@ -67,5 +69,15 @@ public sealed class BusinessProductConfiguration : IEntityTypeConfiguration<Busi
         b.HasOne(x => x.Business).WithMany().HasForeignKey(x => x.BusinessId).OnDelete(DeleteBehavior.Restrict);
         b.HasOne(x => x.Product).WithMany(x => x.BusinessMappings).HasForeignKey(x => x.ProductId).OnDelete(DeleteBehavior.Restrict);
         b.HasIndex(x => x.ProductId).HasDatabaseName("IX_BP_Product");
+    }
+}
+
+public sealed class ProductCategoryConfiguration : IEntityTypeConfiguration<ProductCategory>
+{
+    public void Configure(EntityTypeBuilder<ProductCategory> b)
+    {
+        b.ToTable("ProductCategories");
+        b.Property(x => x.Name).HasMaxLength(80).IsRequired();
+        b.HasIndex(x => x.Name).IsUnique().HasDatabaseName("UX_ProdCat_Name");
     }
 }

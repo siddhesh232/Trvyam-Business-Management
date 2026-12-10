@@ -9,7 +9,7 @@ export interface PermissionGroup {
   options: PermissionOption[];
 }
 
-/** How the 21 flags are grouped and worded in the permissions editor. Every PERMISSION_KEY appears exactly once (tested). */
+/** How the 23 flags are grouped and worded in the permissions editor. Every PERMISSION_KEY appears exactly once (tested). */
 export const PERMISSION_GROUPS: PermissionGroup[] = [
   { title: 'Business', options: [{ key: 'ViewBusiness', label: 'See this business' }] },
   {
@@ -20,7 +20,14 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
       { key: 'EditCustomers', label: 'Edit customers' },
     ],
   },
-  { title: 'Products', options: [{ key: 'ViewProducts', label: 'View products' }] },
+  {
+    title: 'Products',
+    options: [
+      { key: 'ViewProducts', label: 'View products' },
+      { key: 'AddProducts', label: 'Add products' },
+      { key: 'EditProducts', label: 'Edit products' },
+    ],
+  },
   {
     title: 'Sales',
     options: [

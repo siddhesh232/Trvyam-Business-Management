@@ -58,6 +58,8 @@ export const PERMISSION_KEYS = [
   'GenerateInvoices',
   'ViewInvoices',
   'ViewReports',
+  'AddProducts',
+  'EditProducts',
 ] as const;
 
 export type PermissionKey = (typeof PERMISSION_KEYS)[number];
@@ -351,6 +353,8 @@ export interface Product {
   unit: string;
   isActive: boolean;
   businessIds: number[];
+  /** Units in stock; null = stock not tracked. */
+  stockQuantity?: number | null;
 }
 
 /** What a member sees for a business: no cost price, no mapping. */
@@ -364,6 +368,8 @@ export interface CatalogProduct {
   gstRate: number;
   hsnCode?: string | null;
   unit: string;
+  /** Units in stock; null = stock not tracked. */
+  stockQuantity?: number | null;
 }
 
 /** PUT replaces every field, so edits send the full record. `businessIds` replaces the mapping when present. */
@@ -379,6 +385,27 @@ export interface SaveProductRequest {
   unit: string;
   isActive: boolean;
   businessIds: number[];
+  /** Null = do not track stock. */
+  stockQuantity: number | null;
+}
+
+/** A member adding (AddProducts) or editing (EditProducts) a product of one business. `purchasePrice` is used only when adding. */
+export interface MemberSaveProductRequest {
+  name: string;
+  description: string | null;
+  sku: string;
+  category: string | null;
+  sellingPrice: number;
+  gstRate: number;
+  hsnCode: string | null;
+  unit: string;
+  stockQuantity: number | null;
+  purchasePrice?: number | null;
+}
+
+export interface ProductCategory {
+  id: number;
+  name: string;
 }
 
 /** A customer of the shared (global) database. `businessIds` lists only the tags the caller may see. */

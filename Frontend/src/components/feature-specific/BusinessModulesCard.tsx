@@ -28,7 +28,7 @@ interface BusinessModulesCardProps {
 /** Entry points to the business modules. Rows appear only for what the caller may use (the API still enforces it). */
 export function BusinessModulesCard({ businessId, onOpenExpenses, onOpenCatalog, onOpenCustomers, onOpenSales, onOpenInvoices }: BusinessModulesCardProps) {
   const canExpenses = useAppSelector(selectCanAny(businessId, EXPENSE_ENTRY_PERMISSIONS));
-  const canCatalog = useAppSelector(selectCanAny(businessId, ['ViewProducts']));
+  const canCatalog = useAppSelector(selectCanAny(businessId, ['ViewProducts', 'AddProducts', 'EditProducts']));
   const canCustomers = useAppSelector(selectCanAny(businessId, CUSTOMER_ENTRY_PERMISSIONS));
   const canSales = useAppSelector(selectCanAny(businessId, ['ViewSales']));
   const canInvoices = useAppSelector(selectCanAny(businessId, ['ViewInvoices']));

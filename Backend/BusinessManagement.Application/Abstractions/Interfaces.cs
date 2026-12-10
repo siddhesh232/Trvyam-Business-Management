@@ -35,6 +35,7 @@ public interface IAppDbContext
     DbSet<CustomerBusiness> CustomerBusinesses { get; }
     DbSet<Product> Products { get; }
     DbSet<BusinessProduct> BusinessProducts { get; }
+    DbSet<ProductCategory> ProductCategories { get; }
     DbSet<Expense> Expenses { get; }
     DbSet<SalesOrder> SalesOrders { get; }
     DbSet<SalesOrderItem> SalesOrderItems { get; }

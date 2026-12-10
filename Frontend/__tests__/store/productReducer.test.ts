@@ -10,7 +10,7 @@ jest.mock('../../src/services/productService');
 const service = productService as jest.Mocked<typeof productService>;
 const make = (id: number, over: Partial<Product> = {}): Product => ({ id, name: `P${id}`, sku: `S${id}`, sellingPrice: 100, purchasePrice: 60, gstRate: 18, unit: 'pcs', isActive: true, businessIds: [], ...over });
 const catalogItem = (id: number): CatalogProduct => ({ id, name: `P${id}`, sku: `S${id}`, sellingPrice: 100, gstRate: 18, unit: 'pcs' });
-const body: SaveProductRequest = { name: 'x', description: null, sku: 'X', category: null, sellingPrice: 1, purchasePrice: 1, gstRate: 5, hsnCode: null, unit: 'pcs', isActive: true, businessIds: [] };
+const body: SaveProductRequest = { name: 'x', description: null, sku: 'X', category: null, sellingPrice: 1, purchasePrice: 1, gstRate: 5, hsnCode: null, unit: 'pcs', isActive: true, businessIds: [], stockQuantity: null };
 
 describe('product slice', () => {
   beforeEach(() => resetMocks(service));

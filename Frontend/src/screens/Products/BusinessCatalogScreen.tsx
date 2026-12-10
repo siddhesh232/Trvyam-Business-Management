@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { PrimaryButton } from '../../components/buttons/PrimaryButton';
 import { Card } from '../../components/cards/Card';
 import { AppText } from '../../components/common/AppText';
 import { EmptyState } from '../../components/common/EmptyState';
@@ -16,23 +18,27 @@ import type { BusinessStackParamList } from '../../navigation/types';
 import { fetchPermissions } from '../../store/actions/businessActions';
 import { fetchCatalog } from '../../store/actions/productActions';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
-import { selectCan } from '../../store/selectors/businessSelectors';
+import { selectCan, selectCanAny } from '../../store/selectors/businessSelectors';
 import { selectCatalogEntry } from '../../store/selectors/productSelectors';
 import { spacing } from '../../theme/spacing';
 import { formatCurrency } from '../../utils/formatters';
+import { stockLabel } from '../../utils/productForm';
 
 type Props = NativeStackScreenProps<BusinessStackParamList, 'BusinessCatalog'>;
 const PAGE_SIZE = 20;
 const ItemGap = () => <Spacer size="sm" />;
 
 /**
- * Read-only list of what this business can sell (active, mapped products). Selling prices only: the cost price never
- * leaves the server for non-Admins. The request is made only when the caller holds ViewProducts (the server also checks).
+ * What this business can sell (active, mapped products), with stock. Selling prices only: the cost price never leaves
+ * the server for non-Admins. Opens with ViewProducts, AddProducts or EditProducts (the server checks the same);
+ * AddProducts shows "Add product", EditProducts makes each product open its edit form.
  */
-export function BusinessCatalogScreen({ route }: Props) {
+export function BusinessCatalogScreen({ route, navigation }: Props) {
   const { businessId } = route.params;
   const dispatch = useAppDispatch();
-  const canView = useAppSelector(selectCan(businessId, 'ViewProducts'));
+  const canView = useAppSelector(selectCanAny(businessId, ['ViewProducts', 'AddProducts', 'EditProducts']));
+  const canAdd = useAppSelector(selectCan(businessId, 'AddProducts'));
+  const canEdit = useAppSelector(selectCan(businessId, 'EditProducts'));
   const entry = useAppSelector(selectCatalogEntry(businessId));
   const [query, setQuery] = useState('');
   const debounced = useDebouncedValue(query);
@@ -47,9 +53,12 @@ export function BusinessCatalogScreen({ route }: Props) {
     }
   }, [dispatch, businessId, canView, debounced]);
 
-  useEffect(() => {
-    load();
-  }, [load]);
+  // Also reloads when coming back from the add/edit form.
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load]),
+  );
 
   const loadMore = () => {
     if (canView && entry && entry.status === 'succeeded' && entry.items.length < entry.total) {
@@ -72,6 +81,12 @@ export function BusinessCatalogScreen({ route }: Props) {
     <ScreenContainer padded={false}>
       <View style={styles.header}>
         <SearchField value={query} onChangeText={setQuery} placeholder={strings.products.searchPlaceholder} testID="catalog-search" />
+        {canAdd ? (
+          <>
+            <Spacer size="md" />
+            <PrimaryButton title={strings.products.add} onPress={() => navigation.navigate('BusinessProductForm', { businessId })} testID="catalog-add-product" />
+          </>
+        ) : null}
       </View>
       {status === 'loading' && items.length === 0 ? (
         <Loader />
@@ -88,9 +103,9 @@ export function BusinessCatalogScreen({ route }: Props) {
           onEndReachedThreshold={0.4}
           keyboardShouldPersistTaps="handled"
           refreshControl={<RefreshControl refreshing={status === 'loading'} onRefresh={load} tintColor={colors.primary} />}
-          ListEmptyComponent={<EmptyState icon="package" title={debounced ? strings.products.noMatch : strings.products.catalogEmpty} message={debounced ? undefined : strings.products.catalogEmptyHint} />}
+          ListEmptyComponent={<EmptyState icon="package" title={debounced ? strings.products.noMatch : strings.products.catalogEmpty} message={debounced ? undefined : canAdd ? strings.products.catalogEmptyHintAdd : strings.products.catalogEmptyHint} />}
           renderItem={({ item }) => (
-            <Card testID={`catalog-${item.id}`}>
+            <Card testID={`catalog-${item.id}`} onPress={canEdit ? () => navigation.navigate('BusinessProductForm', { businessId, productId: item.id }) : undefined}>
               <View style={styles.row}>
                 <View style={styles.flex}>
                   <AppText variant="bodyStrong" numberOfLines={1}>
@@ -103,6 +118,11 @@ export function BusinessCatalogScreen({ route }: Props) {
                   <AppText variant="caption" color="textMuted">
                     {strings.products.gst} {item.gstRate}%{item.hsnCode ? ` · HSN ${item.hsnCode}` : ''}
                   </AppText>
+                  {stockLabel(item.stockQuantity, item.unit, strings.products.inStock, strings.products.outOfStock) ? (
+                    <AppText variant="caption" color={(item.stockQuantity ?? 0) <= 0 ? 'danger' : 'textMuted'} testID={`catalog-stock-${item.id}`}>
+                      {stockLabel(item.stockQuantity, item.unit, strings.products.inStock, strings.products.outOfStock)}
+                    </AppText>
+                  ) : null}
                 </View>
                 <View style={styles.price}>
                   <AppText variant="bodyStrong">{formatCurrency(item.sellingPrice)}</AppText>

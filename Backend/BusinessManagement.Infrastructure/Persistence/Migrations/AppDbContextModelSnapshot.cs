@@ -197,6 +197,9 @@ namespace BusinessManagement.Infrastructure.Persistence.Migrations
                     b.Property<bool>("CanAddExpenses")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("CanAddProducts")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("CanAddSales")
                         .HasColumnType("bit");
 
@@ -219,6 +222,9 @@ namespace BusinessManagement.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit");
 
                     b.Property<bool>("CanEditOwnSales")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("CanEditProducts")
                         .HasColumnType("bit");
 
                     b.Property<bool>("CanGenerateInvoices")
@@ -841,6 +847,10 @@ namespace BusinessManagement.Infrastructure.Persistence.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<decimal?>("StockQuantity")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
                     b.Property<string>("Unit")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -868,7 +878,37 @@ namespace BusinessManagement.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("CK_Prod_Gst", "[GstRate] BETWEEN 0 AND 100");
 
                             t.HasCheckConstraint("CK_Prod_Prices", "[SellingPrice] >= 0 AND [PurchasePrice] >= 0");
+
+                            t.HasCheckConstraint("CK_Prod_Stock", "[StockQuantity] IS NULL OR [StockQuantity] >= 0");
                         });
+                });
+
+            modelBuilder.Entity("BusinessManagement.Domain.Entities.ProductCategory", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<long>("CreatedBy")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ProdCat_Name");
+
+                    b.ToTable("ProductCategories", (string)null);
                 });
 
             modelBuilder.Entity("BusinessManagement.Domain.Entities.RefreshToken", b =>
