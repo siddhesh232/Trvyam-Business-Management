@@ -3,9 +3,9 @@ import { PERMISSION_KEYS } from '../../src/types/api';
 import { emptyPermissions, groupsForRole, permissionsFromWire, permissionsToWire } from '../../src/utils/permissions';
 
 describe('permission groups', () => {
-  it('list every one of the 21 flags exactly once', () => {
+  it('list every one of the 23 flags exactly once', () => {
     const listed = PERMISSION_GROUPS.flatMap(g => g.options.map(o => o.key));
-    expect(PERMISSION_KEYS).toHaveLength(21);
+    expect(PERMISSION_KEYS).toHaveLength(23);
     expect([...listed].sort()).toEqual([...PERMISSION_KEYS].sort());
     expect(new Set(listed).size).toBe(listed.length);
   });
@@ -15,7 +15,7 @@ describe('permission groups', () => {
     expect(keys.length).toBeGreaterThan(0);
     expect(keys.every(k => k.startsWith('View'))).toBe(true);
     expect(groupsForRole('Employee').every(g => g.options.length > 0)).toBe(true);
-    expect(groupsForRole('Member').flatMap(g => g.options)).toHaveLength(21);
+    expect(groupsForRole('Member').flatMap(g => g.options)).toHaveLength(23);
   });
 });
 
@@ -26,12 +26,12 @@ describe('wire mapping', () => {
     expect(p.AddSales).toBe(true);
     expect(p.ViewReports).toBe(false);
     expect(p.RecordPayments).toBe(false);
-    expect(Object.keys(p)).toHaveLength(21);
+    expect(Object.keys(p)).toHaveLength(23);
   });
 
-  it('writes all 21 canXxx flags (the server copies every flag, so none may be omitted)', () => {
+  it('writes all 23 canXxx flags (the server copies every flag, so none may be omitted)', () => {
     const wire = permissionsToWire({ ...emptyPermissions(), EditOwnExpenses: true });
-    expect(Object.keys(wire)).toHaveLength(21);
+    expect(Object.keys(wire)).toHaveLength(23);
     expect(wire.canEditOwnExpenses).toBe(true);
     expect(wire.canViewBusiness).toBe(false);
     expect(Object.keys(wire).every(k => k.startsWith('can'))).toBe(true);

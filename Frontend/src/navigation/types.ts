@@ -33,6 +33,8 @@ export type BusinessStackParamList = {
   InvoiceList: { businessId: number; name?: string };
   InvoiceDetail: { businessId: number; invoiceId: number };
   BusinessCatalog: { businessId: number; name?: string };
+  /** Member adds (no productId, AddProducts) or edits (EditProducts) a product of one business. */
+  BusinessProductForm: { businessId: number; productId?: number };
   AllCustomers: undefined;
   AdminCustomerForm: { customerId: number };
   CustomerList: { businessId: number; name?: string };

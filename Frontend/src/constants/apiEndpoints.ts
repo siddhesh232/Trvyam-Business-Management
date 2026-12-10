@@ -45,6 +45,10 @@ export const apiEndpoints = {
   product: (id: number) => `/products/${id}`,
   productBusinesses: (id: number) => `/products/${id}/businesses`,
   businessProducts: (businessId: number) => `/businesses/${businessId}/products`,
+  businessProduct: (businessId: number, productId: number) => `/businesses/${businessId}/products/${productId}`,
+  categories: '/categories',
+  category: (id: number) => `/categories/${id}`,
+  businessCategories: (businessId: number) => `/businesses/${businessId}/categories`,
   /** Sale-form pickers: need only AddSales (products also EditOwnSales), not ViewProducts / ViewCustomers. */
   saleProductLookup: (businessId: number) => `/businesses/${businessId}/sales/lookup/products`,
   saleCustomerLookup: (businessId: number) => `/businesses/${businessId}/sales/lookup/customers`,

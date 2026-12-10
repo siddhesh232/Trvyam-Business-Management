@@ -14,12 +14,12 @@ describe('businessAdminService', () => {
     expect(result.ViewSales).toBe(false);
   });
 
-  it('writes all 21 flags in the Can* wire form', async () => {
+  it('writes all 23 flags in the Can* wire form', async () => {
     const put = jest.spyOn(apiClient, 'put').mockResolvedValue({ data: { canViewSales: true } });
     await businessAdminService.setPermissions(7, 2, { ...emptyPermissions(), ViewSales: true });
     const [url, body] = put.mock.calls[0] as [string, Record<string, boolean>];
     expect(url).toBe('/businesses/7/members/2/permissions');
-    expect(Object.keys(body)).toHaveLength(21);
+    expect(Object.keys(body)).toHaveLength(23);
     expect(body.canViewSales).toBe(true);
     expect(body.canAddSales).toBe(false);
   });

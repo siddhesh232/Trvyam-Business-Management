@@ -1,10 +1,11 @@
 import React from 'react';
 import { act, fireEvent, waitFor } from '@testing-library/react-native';
 import { BusinessCatalogScreen } from '../../src/screens/Products/BusinessCatalogScreen';
+import { BusinessProductFormScreen } from '../../src/screens/Products/BusinessProductFormScreen';
 import { ProductFormScreen } from '../../src/screens/Products/ProductFormScreen';
 import { ProductListScreen } from '../../src/screens/Products/ProductListScreen';
 import { businessService } from '../../src/services/businessService';
-import { productService } from '../../src/services/productService';
+import { categoryService, productService } from '../../src/services/productService';
 import { initialBusinessState } from '../../src/store/reducers/businessReducer';
 import { initialProductState } from '../../src/store/reducers/productReducer';
 import type { CatalogProduct, MyPermissions, Product } from '../../src/types/api';
@@ -19,6 +20,7 @@ jest.mock('@react-navigation/native', () => {
 jest.mock('../../src/services/productService');
 jest.mock('../../src/services/businessService');
 const products = productService as jest.Mocked<typeof productService>;
+const categories = categoryService as jest.Mocked<typeof categoryService>;
 const businesses = businessService as jest.Mocked<typeof businessService>;
 
 const bottle: Product = { id: 4, name: 'Steel Bottle', description: 'Insulated', sku: 'SB-1', category: 'Kitchen', sellingPrice: 499.5, purchasePrice: 300, gstRate: 18, hsnCode: '7323', unit: 'pcs', isActive: true, businessIds: [7] };
@@ -82,7 +84,7 @@ describe('ProductFormScreen', () => {
     fireEvent.press(utils.getByTestId('business-7'));
     fireEvent.press(utils.getByTestId('product-save'));
     await waitFor(() =>
-      expect(products.create).toHaveBeenCalledWith({ name: 'Steel Bottle', description: null, sku: 'SB-1', category: null, sellingPrice: 499.5, purchasePrice: 300, gstRate: 18, hsnCode: '7323', unit: 'pcs', isActive: true, businessIds: [7] }),
+      expect(products.create).toHaveBeenCalledWith({ name: 'Steel Bottle', description: null, sku: 'SB-1', category: null, sellingPrice: 499.5, purchasePrice: 300, gstRate: 18, hsnCode: '7323', unit: 'pcs', isActive: true, businessIds: [7], stockQuantity: null }),
     );
     await waitFor(() => expect(goBack).toHaveBeenCalled());
   });
@@ -122,7 +124,7 @@ describe('ProductFormScreen', () => {
     fireEvent.press(utils.getByTestId('business-8'));
     fireEvent.press(utils.getByTestId('product-save'));
     await waitFor(() =>
-      expect(products.update).toHaveBeenCalledWith(4, { name: 'Steel Bottle', description: 'Insulated', sku: 'SB-1', category: 'Kitchen', sellingPrice: 499.5, purchasePrice: 300, gstRate: 18, hsnCode: '7323', unit: 'pcs', isActive: false, businessIds: [8] }),
+      expect(products.update).toHaveBeenCalledWith(4, { name: 'Steel Bottle', description: 'Insulated', sku: 'SB-1', category: 'Kitchen', sellingPrice: 499.5, purchasePrice: 300, gstRate: 18, hsnCode: '7323', unit: 'pcs', isActive: false, businessIds: [8], stockQuantity: null }),
     );
   });
 
@@ -180,5 +182,76 @@ describe('BusinessCatalogScreen', () => {
     products.catalog.mockRejectedValueOnce(new ApiError({ message: 'Server is down', status: 500 }));
     const b = renderWithStore(<BusinessCatalogScreen route={route} navigation={{} as never} />, memberWith(true));
     expect(await b.findByText('Server is down')).toBeTruthy();
+  });
+});
+
+describe('Member product management (AddProducts / EditProducts)', () => {
+  beforeEach(() => {
+    resetMocks(products, businesses, categories);
+    categories.list.mockResolvedValue([{ id: 1, name: 'Vegetables' }]);
+  });
+  const mushroom: CatalogProduct = { id: 9, name: 'Mushroom', sku: 'M-1', category: 'Vegetables', sellingPrice: 40, gstRate: 5, hsnCode: null, unit: 'kg', stockQuantity: 90 };
+  const perms = (p: Record<string, boolean>): MyPermissions => ({ businessId: 7, role: 'Member', permissions: { ViewBusiness: true, ...p } as never });
+  const stateWithPerms = (p: Record<string, boolean>, items: CatalogProduct[] = []) => ({
+    ...stateFor(memberUser),
+    business: { ...initialBusinessState, permissionsByBusiness: { 7: perms(p) } },
+    product: { ...initialProductState, catalogByBusiness: { 7: { items, total: items.length, page: 1, status: 'succeeded' as const, error: null } } },
+  });
+
+  it('opens the catalogue with only AddProducts, shows stock and offers "Add product"', async () => {
+    businesses.myPermissions.mockResolvedValue(perms({ AddProducts: true }));
+    products.catalog.mockResolvedValue({ items: [mushroom], total: 1, page: 1, pageSize: 20 });
+    const navigate = jest.fn();
+    const utils = renderWithStore(<BusinessCatalogScreen route={{ key: 'c', name: 'BusinessCatalog', params: { businessId: 7 } } as never} navigation={{ navigate } as never} />, stateWithPerms({ AddProducts: true }));
+    expect(await utils.findByTestId('catalog-stock-9')).toHaveTextContent('In stock: 90 kg');
+    fireEvent.press(utils.getByTestId('catalog-add-product'));
+    expect(navigate).toHaveBeenCalledWith('BusinessProductForm', { businessId: 7 });
+    fireEvent.press(utils.getByTestId('catalog-9'));
+    expect(navigate).toHaveBeenCalledTimes(1);   // no EditProducts: tapping a product does nothing
+  });
+
+  it('adds a product with a category chosen from the dropdown, cost price and stock', async () => {
+    businesses.myPermissions.mockResolvedValue(perms({ AddProducts: true }));
+    products.createForBusiness.mockResolvedValue({ ...mushroom, id: 10 });
+    const goBack = jest.fn();
+    const utils = renderWithStore(<BusinessProductFormScreen route={{ key: 'f', name: 'BusinessProductForm', params: { businessId: 7 } } as never} navigation={{ goBack } as never} />, stateWithPerms({ AddProducts: true }));
+    fill(utils, { name: 'Mushroom', sku: 'M-1', sellingPrice: '40', purchasePrice: '25', gstRate: '5', unit: 'kg', stockQuantity: '100' });
+    fireEvent.press(utils.getByTestId('member-product-category'));
+    fireEvent.press(await utils.findByTestId('member-product-category-option-1'));
+    fireEvent.press(utils.getByTestId('member-product-save'));
+    await waitFor(() =>
+      expect(products.createForBusiness).toHaveBeenCalledWith(7, { name: 'Mushroom', description: null, sku: 'M-1', category: 'Vegetables', sellingPrice: 40, gstRate: 5, hsnCode: null, unit: 'kg', stockQuantity: 100, purchasePrice: 25 }),
+    );
+    await waitFor(() => expect(goBack).toHaveBeenCalled());
+  });
+
+  it('adds a new category from the dropdown on behalf of the business', async () => {
+    businesses.myPermissions.mockResolvedValue(perms({ AddProducts: true }));
+    categories.create.mockResolvedValue({ id: 2, name: 'Fungi' });
+    const utils = renderWithStore(<BusinessProductFormScreen route={{ key: 'f', name: 'BusinessProductForm', params: { businessId: 7 } } as never} navigation={{ goBack: jest.fn() } as never} />, stateWithPerms({ AddProducts: true }));
+    fireEvent.press(utils.getByTestId('member-product-category'));
+    fireEvent.changeText(await utils.findByTestId('member-product-category-new'), 'Fungi');
+    fireEvent.press(utils.getByTestId('member-product-category-add'));
+    await waitFor(() => expect(categories.create).toHaveBeenCalledWith('Fungi', 7));
+    await waitFor(() => expect(utils.getByTestId('member-product-category')).toHaveTextContent('Fungi', { exact: false }));
+  });
+
+  it('edits a product without sending the cost price', async () => {
+    businesses.myPermissions.mockResolvedValue(perms({ EditProducts: true }));
+    products.updateForBusiness.mockResolvedValue(mushroom);
+    const utils = renderWithStore(<BusinessProductFormScreen route={{ key: 'f', name: 'BusinessProductForm', params: { businessId: 7, productId: 9 } } as never} navigation={{ goBack: jest.fn() } as never} />, stateWithPerms({ EditProducts: true }, [mushroom]));
+    expect(utils.queryByTestId('input-purchasePrice')).toBeNull();
+    fill(utils, { stockQuantity: '80' });
+    fireEvent.press(utils.getByTestId('member-product-save'));
+    await waitFor(() =>
+      expect(products.updateForBusiness).toHaveBeenCalledWith(7, 9, { name: 'Mushroom', description: null, sku: 'M-1', category: 'Vegetables', sellingPrice: 40, gstRate: 5, hsnCode: null, unit: 'kg', stockQuantity: 80 }),
+    );
+  });
+
+  it('refuses the form without the matching permission', () => {
+    businesses.myPermissions.mockResolvedValue(perms({ AddProducts: true }));
+    const utils = renderWithStore(<BusinessProductFormScreen route={{ key: 'f', name: 'BusinessProductForm', params: { businessId: 7, productId: 9 } } as never} navigation={{ goBack: jest.fn() } as never} />, stateWithPerms({ AddProducts: true }, [mushroom]));
+    expect(utils.getByText('You do not have access to products in this business.')).toBeTruthy();
+    expect(utils.queryByTestId('member-product-save')).toBeNull();
   });
 });

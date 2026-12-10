@@ -83,6 +83,7 @@ export const productSchema = z.object({
     .refine(value => Number(value) <= 100, v.gstRate),
   hsnCode: z.string().trim().refine(value => value === '' || /^[0-9]{4,8}$/.test(value), v.hsn),
   unit: z.string().trim().min(1, v.required).max(20, v.max20),
+  stockQuantity: z.string().trim().refine(value => value === '' || /^\d+(\.\d{1,3})?$/.test(value), v.stock),
 });
 export type ProductFormValues = z.infer<typeof productSchema>;
 
