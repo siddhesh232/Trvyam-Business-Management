@@ -23,6 +23,7 @@
     "react-native-blob-util": "^1.2.0",
     "react-native-bootsplash": "^7.4.0",
     "react-native-dotenv": "^5.0.0",
+    "react-native-image-picker": "^8.3.0",
     "react-native-keychain": "^11.0.0",
     "react-native-safe-area-context": "^5.5.2",
     "react-native-screens": "^4.30.1",

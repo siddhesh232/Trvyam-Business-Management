@@ -24,6 +24,8 @@ import { selectCan } from '../../store/selectors/businessSelectors';
 import { selectSaleDetail } from '../../store/selectors/saleSelectors';
 import { spacing } from '../../theme/spacing';
 import { formatCurrency, formatDate, formatMobile, formatQuantity } from '../../utils/formatters';
+import { buildReminderMessage, openWhatsAppChat, whatsAppNumber } from '../../utils/whatsapp';
+import { selectBusinessDetail } from '../../store/selectors/businessSelectors';
 
 type Props = NativeStackScreenProps<BusinessStackParamList, 'SaleDetail'>;
 const TONE = { Unpaid: 'danger', PartiallyPaid: 'warning', Paid: 'success' } as const;
@@ -54,6 +56,8 @@ export function SaleDetailScreen({ route, navigation }: Props) {
   const [deleting, setDeleting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [confirmIssue, setConfirmIssue] = useState(false);
+  const [remindError, setRemindError] = useState<string | null>(null);
+  const businessName = useAppSelector(selectBusinessDetail(businessId))?.name ?? '';
   const [issuing, setIssuing] = useState(false);
 
   useEffect(() => {
@@ -130,6 +134,14 @@ export function SaleDetailScreen({ route, navigation }: Props) {
     );
   }
 
+  const onRemind = async () => {
+    setRemindError(null);
+    const message = buildReminderMessage({ customerName: order.customer.name, businessName, amountDue: order.outstanding, saleDate: formatDate(order.orderDate) });
+    if (!(await openWhatsAppChat(order.customer.mobile, message))) {
+      setRemindError(strings.sales.remindFailed);
+    }
+  };
+
   return (
     <ScreenContainer scroll>
       {actionError ? (
@@ -192,6 +204,17 @@ export function SaleDetailScreen({ route, navigation }: Props) {
           </>
         ) : null}
       </Card>
+      {order.outstanding > 0 && whatsAppNumber(order.customer.mobile).length >= 10 ? (
+        <>
+          <Spacer size="md" />
+          <PrimaryButton title={strings.sales.remindWhatsApp} variant="secondary" onPress={onRemind} testID="sale-remind-whatsapp" />
+          {remindError ? (
+            <AppText variant="caption" color="danger" testID="sale-remind-error">
+              {remindError}
+            </AppText>
+          ) : null}
+        </>
+      ) : null}
       {canPayments ? (
         <>
           <Spacer size="md" />

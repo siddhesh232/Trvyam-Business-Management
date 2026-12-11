@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { appConstants } from '../constants/appConstants';
 import { strings } from '../constants/strings';
+import { isValidDobText } from './dateOfBirth';
 import { parseApiDate, toApiDate } from './dateUtils';
 
 const v = strings.validation;
@@ -151,6 +152,8 @@ export const businessSchema = z.object({
     .refine(value => value === '' || GSTIN_FORMAT.test(value.toUpperCase()), v.gstin),
   stateCode: z.string().trim().regex(/^([0-9]{2})?$/, v.stateCode),
   addressLine: z.string().trim().max(400, v.max400),
+  phone: z.string().trim().max(20, v.phone),
+  email: z.string().trim().max(200, v.max150).refine(value => value === '' || /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value), v.emailFormat),
 });
 export type BusinessFormValues = z.infer<typeof businessSchema>;
 
@@ -166,6 +169,7 @@ export const customerSchema = (mode: 'add' | 'edit') =>
       address: z.string().trim().max(400, v.max400),
       gstin: z.string().trim().refine(value => value === '' || GSTIN_FORMAT.test(value.toUpperCase()), v.gstin),
       stateCode: z.string().trim().regex(/^([0-9]{2})?$/, v.stateCode),
+      dateOfBirth: z.string().trim().refine(value => isValidDobText(value), v.dob),
     })
     .superRefine((value, ctx) => {
       if (mode === 'add' && (mobileDigits(value.mobile).length < 10 || mobileDigits(value.mobile).length > 15)) {

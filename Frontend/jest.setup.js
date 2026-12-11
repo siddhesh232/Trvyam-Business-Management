@@ -30,5 +30,10 @@ jest.mock('react-native-blob-util', () => ({
 
 jest.mock('react-native-share', () => ({
   __esModule: true,
-  default: { open: async () => ({ success: true }) },
+  default: { open: async () => ({ success: true }), shareSingle: async () => ({ success: true }) },
+  Social: { Whatsapp: 'whatsapp', Whatsappbusiness: 'whatsappbusiness' },
+}));
+
+jest.mock('react-native-image-picker', () => ({
+  launchImageLibrary: jest.fn(async () => ({ didCancel: true })),
 }));

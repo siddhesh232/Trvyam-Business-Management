@@ -100,6 +100,10 @@ namespace BusinessManagement.Infrastructure.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<string>("Email")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
                     b.Property<string>("GstNumber")
                         .HasColumnType("char(15)");
 
@@ -117,6 +121,10 @@ namespace BusinessManagement.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
@@ -153,6 +161,35 @@ namespace BusinessManagement.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("CK_Biz_Gstin", "[GstNumber] IS NULL OR [GstNumber] LIKE '[0-9][0-9][A-Z][A-Z][A-Z][A-Z][A-Z][0-9][0-9][0-9][0-9][A-Z][0-9A-Z]Z[0-9A-Z]'");
                         });
+                });
+
+            modelBuilder.Entity("BusinessManagement.Domain.Entities.BusinessImage", b =>
+                {
+                    b.Property<long>("BusinessId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Kind")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<byte[]>("Content")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<long>("UpdatedBy")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("BusinessId", "Kind");
+
+                    b.ToTable("BusinessImages", (string)null);
                 });
 
             modelBuilder.Entity("BusinessManagement.Domain.Entities.BusinessMember", b =>
@@ -306,6 +343,9 @@ namespace BusinessManagement.Infrastructure.Persistence.Migrations
 
                     b.Property<long>("CreatedBy")
                         .HasColumnType("bigint");
+
+                    b.Property<DateOnly?>("DateOfBirth")
+                        .HasColumnType("date");
 
                     b.Property<string>("Gstin")
                         .HasColumnType("char(15)");
@@ -1364,6 +1404,15 @@ namespace BusinessManagement.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("UpdatedBy")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("BusinessManagement.Domain.Entities.BusinessImage", b =>
+                {
+                    b.HasOne("BusinessManagement.Domain.Entities.Business", null)
+                        .WithMany()
+                        .HasForeignKey("BusinessId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("BusinessManagement.Domain.Entities.BusinessMember", b =>

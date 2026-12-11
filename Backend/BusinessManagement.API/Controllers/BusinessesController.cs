@@ -51,6 +51,32 @@ public sealed class BusinessesController(IBusinessService businesses) : Controll
     public Task<BusinessPermissionsDto> SetPermissions(long businessId, long userId, BusinessPermissionsDto permissions, CancellationToken ct) =>
         businesses.SetPermissionsAsync(businessId, userId, permissions, ct);
 
+    /// <summary>Logo or signature image ("logo" / "signature") printed on invoices. Anyone with access to the business may read it.</summary>
+    [HttpGet("{businessId:long}/images/{kind}"), RequireBusinessPermission(Permission.ViewBusiness)]
+    public async Task<IActionResult> GetImage(long businessId, string kind, CancellationToken ct)
+    {
+        var image = await businesses.GetImageAsync(businessId, kind, ct);
+        if (image is null) return NotFound();
+        Response.Headers.CacheControl = "private, no-cache";
+        return File(image.Content, image.ContentType);
+    }
+
+    /// <summary>Uploads or replaces the logo or signature (base64 PNG/JPEG, max 500 KB).</summary>
+    [HttpPut("{businessId:long}/images/{kind}"), Authorize(Roles = "Admin")]
+    [RequestSizeLimit(2_000_000)]
+    public async Task<IActionResult> SetImage(long businessId, string kind, UploadBusinessImageRequest request, CancellationToken ct)
+    {
+        await businesses.SetImageAsync(businessId, kind, request, ct);
+        return NoContent();
+    }
+
+    [HttpDelete("{businessId:long}/images/{kind}"), Authorize(Roles = "Admin")]
+    public async Task<IActionResult> DeleteImage(long businessId, string kind, CancellationToken ct)
+    {
+        await businesses.DeleteImageAsync(businessId, kind, ct);
+        return NoContent();
+    }
+
     /// <summary>The caller's effective permissions in this business (used by the app to show/hide features).
     /// The server still re-checks every action.</summary>
     [HttpGet("{businessId:long}/my-permissions"), RequireBusinessPermission(Permission.ViewBusiness)]

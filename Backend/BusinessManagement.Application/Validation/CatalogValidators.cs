@@ -73,6 +73,7 @@ public sealed class ResolveCustomerRequestValidator : AbstractValidator<ResolveC
     public ResolveCustomerRequestValidator()
     {
         RuleFor(x => x.Mobile).Mobile();
+        RuleFor(x => x.DateOfBirth).Must(BusinessContactRules.PastDate).WithMessage("Enter a date of birth in the past.");
         RuleFor(x => x.Name).MaximumLength(150);
         RuleFor(x => x.Address).MaximumLength(400);
         RuleFor(x => x.Gstin).GstinRule();
@@ -84,6 +85,7 @@ public sealed class UpdateCustomerRequestValidator : AbstractValidator<UpdateCus
 {
     public UpdateCustomerRequestValidator()
     {
+        RuleFor(x => x.DateOfBirth).Must(BusinessContactRules.PastDate).WithMessage("Enter a date of birth in the past.");
         RuleFor(x => x.Name).NotEmpty().MaximumLength(150);
         RuleFor(x => x.Address).MaximumLength(400);
         RuleFor(x => x.Gstin).GstinRule();

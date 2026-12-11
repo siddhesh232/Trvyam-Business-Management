@@ -43,6 +43,8 @@ public sealed class InvoiceService(IAppDbContext db, IBusinessAccessService acce
         if (order.InvoiceId is not null || await db.GstInvoices.AnyAsync(i => i.SalesOrderId == saleId && i.DocType == InvoiceDocType.TaxInvoice && i.Status == InvoiceStatus.Issued, ct))
             throw new ConflictException("An invoice has already been issued for this sale.");
         var customer = await db.Customers.IgnoreQueryFilters().AsNoTracking().FirstAsync(c => c.Id == order.CustomerId, ct);
+        var sellerEmail = business.Email ?? await db.Users.AsNoTracking().Where(u => u.Role == UserRole.Admin && u.Email != null)
+            .OrderBy(u => u.Id).Select(u => u.Email).FirstOrDefaultAsync(ct);
 
         // 3) Place of supply decides CGST+SGST (same state) or IGST (different state).
         var place = order.PlaceOfSupplyState ?? customer.StateCode ?? business.StateCode;
@@ -57,7 +59,7 @@ public sealed class InvoiceService(IAppDbContext db, IBusinessAccessService acce
         }).ToList();
 
         var snapshot = new InvoiceSnapshot("TAX INVOICE", number, date,
-            new InvoiceParty(business.Name, business.GstNumber, business.AddressLine, business.StateCode, null),
+            new InvoiceParty(business.Name, business.GstNumber, business.AddressLine, business.StateCode, business.Phone, sellerEmail),
             new InvoiceParty(customer.Name, customer.Gstin, customer.Address, customer.StateCode, customer.Mobile),
             place, interState, lines, order.Subtotal, order.DiscountAmount, order.TaxableAmount,
             lines.Sum(l => l.Cgst), lines.Sum(l => l.Sgst), lines.Sum(l => l.Igst), order.FinalAmount, order.Id, order.OrderDate);
@@ -135,7 +137,23 @@ public sealed class InvoiceService(IAppDbContext db, IBusinessAccessService acce
     public async Task<InvoicePdf> GetPdfAsync(long businessId, long invoiceId, CancellationToken ct)
     {
         var inv = await GetAsync(businessId, invoiceId, ct, requireView: true);
-        var bytes = pdf.Generate(inv.Snapshot, inv.Status == InvoiceStatus.Cancelled.ToString());
+        var images = await db.BusinessImages.AsNoTracking().Where(i => i.BusinessId == businessId).ToListAsync(ct);
+        decimal? received = null;
+        if (inv.DocType == InvoiceDocType.TaxInvoice.ToString())
+            received = await db.SalesOrderPaymentSummaries.AsNoTracking().Where(s => s.SalesOrderId == inv.SalesOrderId)
+                .Select(s => (decimal?)s.TotalReceived).FirstOrDefaultAsync(ct) ?? 0m;
+        var extras = new InvoicePrintExtras(images.FirstOrDefault(i => i.Kind == BusinessImage.Logo)?.Content,
+            images.FirstOrDefault(i => i.Kind == BusinessImage.Signature)?.Content, received);
+        byte[] bytes;
+        try
+        {
+            bytes = pdf.Generate(inv.Snapshot, inv.Status == InvoiceStatus.Cancelled.ToString(), extras);
+        }
+        catch (Exception) when (extras.Logo is not null || extras.Signature is not null)
+        {
+            // A stored image that cannot be drawn must never block the invoice: print it without the images.
+            bytes = pdf.Generate(inv.Snapshot, inv.Status == InvoiceStatus.Cancelled.ToString(), extras with { Logo = null, Signature = null });
+        }
         return new InvoicePdf(bytes, inv.InvoiceNumber.Replace('/', '-') + ".pdf");
     }
 

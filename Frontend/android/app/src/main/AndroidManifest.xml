@@ -1,6 +1,16 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <uses-permission android:name="android.permission.INTERNET" />
 
+  <!-- Android 11+: lets the app see whether WhatsApp / WhatsApp Business are installed (invoice sharing, reminders). -->
+  <queries>
+    <package android:name="com.whatsapp" />
+    <package android:name="com.whatsapp.w4b" />
+    <intent>
+      <action android:name="android.intent.action.VIEW" />
+      <data android:scheme="whatsapp" />
+    </intent>
+  </queries>
+
   <application
     android:name=".MainApplication"
     android:label="@string/app_name"

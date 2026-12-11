@@ -14,7 +14,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
     : DbContext(options), IAppDbContext
 {
     private static readonly HashSet<string> AuditIgnoredProps =
-        ["PasswordHash", "TokenHash", "RowVersion", "UpdatedAt", "UpdatedBy"];
+        ["PasswordHash", "TokenHash", "RowVersion", "UpdatedAt", "UpdatedBy", "Content"];   // Content: image bytes
 
     public DbSet<User> Users => Set<User>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
@@ -27,6 +27,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
     public DbSet<Product> Products => Set<Product>();
     public DbSet<BusinessProduct> BusinessProducts => Set<BusinessProduct>();
     public DbSet<ProductCategory> ProductCategories => Set<ProductCategory>();
+    public DbSet<BusinessImage> BusinessImages => Set<BusinessImage>();
     public DbSet<Expense> Expenses => Set<Expense>();
     public DbSet<SalesOrder> SalesOrders => Set<SalesOrder>();
     public DbSet<SalesOrderItem> SalesOrderItems => Set<SalesOrderItem>();
@@ -77,8 +78,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
 
             if (entry.Entity is not INotAudited)
             {
-                if (entry.State == EntityState.Added) newJson = Serialize(entry.Properties.Select(p => (p.Metadata.Name, p.CurrentValue)));
-                else if (entry.State == EntityState.Deleted) oldJson = Serialize(entry.Properties.Select(p => (p.Metadata.Name, p.OriginalValue)));
+                if (entry.State == EntityState.Added) newJson = Serialize(entry.Properties.Where(p => !AuditIgnoredProps.Contains(p.Metadata.Name)).Select(p => (p.Metadata.Name, p.CurrentValue)));
+                else if (entry.State == EntityState.Deleted) oldJson = Serialize(entry.Properties.Where(p => !AuditIgnoredProps.Contains(p.Metadata.Name)).Select(p => (p.Metadata.Name, p.OriginalValue)));
             }
 
             if (entry.State == EntityState.Deleted && entry.Entity is ISoftDeletable soft)
@@ -171,7 +172,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
         var id = e.Metadata.FindProperty("Id");
         if (id is not null) return Convert.ToInt64(e.Property("Id").CurrentValue ?? 0L);
         // Composite-key link tables: use the "other" key part (e.g. UserId, CustomerId, ProductId).
-        var keys = e.Metadata.FindPrimaryKey()!.Properties.Select(p => p.Name).ToList();
+        // Only numeric key parts can be an audit EntityId (BusinessImage's second key part is the text "logo" / "signature").
+        var keys = e.Metadata.FindPrimaryKey()!.Properties.Where(p => p.ClrType == typeof(long)).Select(p => p.Name).ToList();
         var name = keys.FirstOrDefault(k => k != "BusinessId") ?? keys[0];
         return Convert.ToInt64(e.Property(name).CurrentValue ?? 0L);
     }

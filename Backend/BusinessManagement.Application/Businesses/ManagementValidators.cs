@@ -90,6 +90,8 @@ public sealed class CreateBusinessRequestValidator : AbstractValidator<CreateBus
         RuleFor(x => x.AddressLine).MaximumLength(400);
         RuleFor(x => x.GstNumber).GstinRule();
         RuleFor(x => x.LogoUrl).HttpsUrl();
+        RuleFor(x => x.Phone).MaximumLength(20);
+        RuleFor(x => x.Email).MaximumLength(200).Must(BusinessManagement.Application.Validation.BusinessContactRules.ValidEmail).WithMessage("Enter a valid email address.");
         RuleFor(x => x.StateCode).Matches("^[0-9]{2}$").When(x => !string.IsNullOrWhiteSpace(x.StateCode)).WithMessage("State code must be 2 digits.");
         RuleFor(x => x.MemberIds).NotNull().NotEmpty().WithMessage("Select at least one member for the business.");
     }
@@ -105,6 +107,8 @@ public sealed class UpdateBusinessRequestValidator : AbstractValidator<UpdateBus
         RuleFor(x => x.AddressLine).MaximumLength(400);
         RuleFor(x => x.GstNumber).GstinRule();
         RuleFor(x => x.LogoUrl).HttpsUrl();
+        RuleFor(x => x.Phone).MaximumLength(20);
+        RuleFor(x => x.Email).MaximumLength(200).Must(BusinessManagement.Application.Validation.BusinessContactRules.ValidEmail).WithMessage("Enter a valid email address.");
         RuleFor(x => x.StateCode).Matches("^[0-9]{2}$").When(x => !string.IsNullOrWhiteSpace(x.StateCode));
     }
 }

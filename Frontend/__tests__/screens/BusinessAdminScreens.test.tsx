@@ -3,7 +3,9 @@ import { act, fireEvent, waitFor } from '@testing-library/react-native';
 import { BusinessFormScreen } from '../../src/screens/BusinessAdmin/BusinessFormScreen';
 import { BusinessTeamScreen } from '../../src/screens/BusinessAdmin/BusinessTeamScreen';
 import { MemberPermissionsScreen } from '../../src/screens/BusinessAdmin/MemberPermissionsScreen';
+import { launchImageLibrary } from 'react-native-image-picker';
 import { businessAdminService } from '../../src/services/businessAdminService';
+import { businessImageService } from '../../src/services/businessImageService';
 import { memberService } from '../../src/services/memberService';
 import { initialBusinessState } from '../../src/store/reducers/businessReducer';
 import { initialMemberState } from '../../src/store/reducers/memberReducer';
@@ -14,6 +16,7 @@ import { adminUser, memberUser, renderWithStore, resetMocks, stateFor } from '..
 
 jest.mock('../../src/services/businessAdminService');
 jest.mock('../../src/services/memberService');
+jest.mock('../../src/services/businessImageService');
 const admin = businessAdminService as jest.Mocked<typeof businessAdminService>;
 const members = memberService as jest.Mocked<typeof memberService>;
 
@@ -53,9 +56,42 @@ describe('BusinessFormScreen', () => {
     fireEvent.press(utils.getByTestId('business-save'));
 
     await waitFor(() => expect(admin.create).toHaveBeenCalledWith({
-      name: 'New Shop', category: null, description: null, gstNumber: '27AAPFU0939F1ZV', stateCode: null, addressLine: null, logoUrl: null, memberIds: [2], employeeIds: [3],
+      name: 'New Shop', category: null, description: null, gstNumber: '27AAPFU0939F1ZV', stateCode: null, addressLine: null, phone: null, email: null, logoUrl: null, memberIds: [2], employeeIds: [3],
     }));
     await waitFor(() => expect(goBack).toHaveBeenCalled());
+  });
+
+  it('saves phone and email and uploads the chosen logo and signature after the business is created', async () => {
+    admin.create.mockResolvedValue({ ...detail, id: 11 });
+    const images = businessImageService as jest.Mocked<typeof businessImageService>;
+    images.upload.mockResolvedValue(undefined);
+    const picker = launchImageLibrary as jest.Mock;
+    picker.mockResolvedValueOnce({ assets: [{ base64: 'TE9HTw==', type: 'image/png' }] }).mockResolvedValueOnce({ assets: [{ base64: 'U0lHTg==', type: 'image/jpeg' }] });
+    const goBack = jest.fn();
+    const utils = renderWithStore(<BusinessFormScreen route={formRoute({})} navigation={{ goBack } as never} />, stateWith(false));
+    await settle();
+    fill(utils, { name: 'New Shop', phone: '9876543210', email: 'shop@example.com' });
+    fireEvent.press(utils.getByTestId('business-logo-choose'));
+    await waitFor(() => expect(utils.getByTestId('business-logo-preview')).toBeTruthy());
+    fireEvent.press(utils.getByTestId('business-signature-choose'));
+    await waitFor(() => expect(utils.getByTestId('business-signature-preview')).toBeTruthy());
+    fireEvent.press(utils.getByTestId('team-member-2'));
+    fireEvent.press(utils.getByTestId('business-save'));
+
+    await waitFor(() => expect(admin.create).toHaveBeenCalledWith(expect.objectContaining({ phone: '9876543210', email: 'shop@example.com' })));
+    await waitFor(() => expect(images.upload).toHaveBeenCalledWith(11, 'logo', 'image/png', 'TE9HTw=='));
+    expect(images.upload).toHaveBeenCalledWith(11, 'signature', 'image/jpeg', 'U0lHTg==');
+    await waitFor(() => expect(goBack).toHaveBeenCalled());
+  });
+
+  it('refuses an image over 500 KB before uploading', async () => {
+    const picker = launchImageLibrary as jest.Mock;
+    picker.mockResolvedValueOnce({ assets: [{ base64: 'A'.repeat(700_000), type: 'image/png' }] });
+    const utils = renderWithStore(<BusinessFormScreen route={formRoute({})} navigation={{ goBack: jest.fn() } as never} />, stateWith(false));
+    await settle();
+    fireEvent.press(utils.getByTestId('business-logo-choose'));
+    expect(await utils.findByTestId('business-logo-error')).toBeTruthy();
+    expect(utils.queryByTestId('business-logo-preview')).toBeNull();
   });
 
   it('requires at least one member before calling the API', async () => {

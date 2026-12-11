@@ -4,7 +4,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useForm } from 'react-hook-form';
 import { PrimaryButton } from '../../components/buttons/PrimaryButton';
-import { LinkButton } from '../../components/buttons/LinkButton';
 import { AppText } from '../../components/common/AppText';
 import { BrandLogo } from '../../components/common/BrandLogo';
 import { InlineMessage } from '../../components/common/InlineMessage';
@@ -22,7 +21,7 @@ import { LoginFormValues, loginSchema } from '../../utils/validation';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Login'>;
 
-export function LoginScreen({ navigation }: Props) {
+export function LoginScreen(_props: Props) {
   const dispatch = useAppDispatch();
   const signingIn = useAppSelector(selectSigningIn);
   const error = useAppSelector(selectAuthError);
@@ -57,10 +56,8 @@ export function LoginScreen({ navigation }: Props) {
       <FormTextInput control={control} name="password" label={strings.auth.password} secure autoCapitalize="none" textContentType="password" returnKeyType="go" onSubmitEditing={() => onSubmit()} />
 
       <PrimaryButton title={strings.auth.signIn} onPress={onSubmit} loading={signingIn} testID="login-submit" />
-      <Spacer size="sm" />
-      <LinkButton title={strings.auth.forgotPassword} onPress={() => navigation.navigate('ForgotPassword')} testID="forgot-link" />
       <Spacer size="lg" />
-      <AppText variant="caption" color="textMuted" align="center">
+      <AppText variant="caption" color="textMuted" align="center" testID="forgot-note">
         {strings.auth.membersNote}
       </AppText>
     </ScreenContainer>

@@ -56,9 +56,37 @@ public class InvoiceRulesTests
         var gen = new QuestPdfInvoiceGenerator();
         foreach (var (inter, cancelled) in new[] { (false, false), (true, false), (false, true) })
         {
-            var bytes = gen.Generate(Make(inter), cancelled);
+            var extras = new InvoicePrintExtras(Convert.FromBase64String(TinyPng), Convert.FromBase64String(TinyPng), inter ? null : 500m);
+            var bytes = gen.Generate(Make(inter), cancelled, extras);
             System.Text.Encoding.ASCII.GetString(bytes, 0, 5).Should().Be("%PDF-");
             bytes.Length.Should().BeGreaterThan(1500);
         }
     }
+
+    private const string TinyPng = "iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAYAAACp8Z5+AAAAEklEQVR4nGM4ISf3HxkzkC4AAEG4IDH7NXtmAAAAAElFTkSuQmCC";
+
+    [Fact]
+    public void Pdf_generator_works_without_images_and_with_discounts()
+    {
+        var snapshot = new InvoiceSnapshot("TAX INVOICE", "INV/26-27/00002", new DateOnly(2026, 11, 28),
+            new InvoiceParty("Trvyam", "27ABCDE1234F1Z0", "Nagpur", "27", "9876543210", "owner@example.com"),
+            new InvoiceParty("Buyer", null, null, "27", "9876500000"), "27", false,
+            [new InvoiceLine(1, "Bangles", "711719", 80, "Pcs", 250m, 100m, 19900m, 3m, 298.5m, 298.5m, 0, 20497m),
+             new InvoiceLine(2, "Bangles", "711719", 1, "Box", 155m, 0m, 155m, 3m, 2.33m, 2.32m, 0, 159.65m)],
+            20155m, 100m, 20055m, 300.83m, 300.82m, 0, 20656.65m, 2, new DateOnly(2026, 11, 28));
+        var bytes = new QuestPdfInvoiceGenerator().Generate(snapshot, false);
+        System.Text.Encoding.ASCII.GetString(bytes, 0, 5).Should().Be("%PDF-");
+    }
+
+    [Theory]
+    [InlineData(31575, "Thirty One Thousand Five Hundred and Seventy Five Rupees only")]
+    [InlineData(919.65, "Nine Hundred and Nineteen Rupees and Sixty Five Paise only")]
+    [InlineData(12500000, "One Crore Twenty Five Lakh Rupees only")]
+    [InlineData(100, "One Hundred Rupees only")]
+    [InlineData(0, "Zero Rupees only")]
+    public void Amount_in_words_uses_the_indian_system(decimal amount, string expected) =>
+        AmountInWords.Rupees(amount).Should().Be(expected);
+
+    [Fact]
+    public void State_label_prints_code_and_name() => IndianStates.Label("27").Should().Be("27-Maharashtra");
 }

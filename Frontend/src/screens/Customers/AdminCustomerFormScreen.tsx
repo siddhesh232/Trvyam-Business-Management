@@ -23,7 +23,7 @@ import { formatMobile } from '../../utils/formatters';
 import { CustomerFormValues, customerSchema } from '../../utils/validation';
 
 type Props = NativeStackScreenProps<BusinessStackParamList, 'AdminCustomerForm'>;
-const FIELDS = ['name', 'address', 'gstin', 'stateCode'] as const;
+const FIELDS = ['name', 'address', 'gstin', 'stateCode', 'dateOfBirth'] as const;
 
 /** Admin edit of any customer's details. The mobile number is the identity and stays fixed. */
 export function AdminCustomerFormScreen({ route, navigation }: Props) {
@@ -81,6 +81,7 @@ export function AdminCustomerFormScreen({ route, navigation }: Props) {
             <FormTextInput control={control} name="address" label={strings.customers.address} multiline />
             <FormTextInput control={control} name="gstin" label={strings.customers.gstin} autoCapitalize="characters" autoCorrect={false} />
             <FormTextInput control={control} name="stateCode" label={strings.customers.stateCode} keyboardType="number-pad" />
+            <FormTextInput control={control} name="dateOfBirth" label={strings.customers.dateOfBirth} keyboardType="numbers-and-punctuation" placeholder="DD-MM-YYYY" maxLength={10} />
             <AppText variant="caption" color="textMuted" style={styles.hint}>
               {strings.customers.sharedHint}
             </AppText>

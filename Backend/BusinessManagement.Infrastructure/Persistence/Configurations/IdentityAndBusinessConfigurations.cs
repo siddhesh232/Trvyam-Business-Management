@@ -62,6 +62,8 @@ public sealed class BusinessConfiguration : IEntityTypeConfiguration<Business>
         b.Property(x => x.GstNumber).HasColumnType("char(15)");
         b.Property(x => x.Category).HasMaxLength(80);
         b.Property(x => x.LogoUrl).HasMaxLength(500);
+        b.Property(x => x.Phone).HasMaxLength(20);
+        b.Property(x => x.Email).HasMaxLength(200);
         b.Property(x => x.AddressLine).HasMaxLength(400);
         b.Property(x => x.StateCode).HasColumnType("char(2)");
         b.Property(x => x.RowVersion).IsRowVersion();
@@ -93,5 +95,19 @@ public sealed class BusinessPermissionConfiguration : IEntityTypeConfiguration<B
         b.HasOne(x => x.Member).WithOne(x => x.Permissions)
             .HasForeignKey<BusinessPermission>(x => new { x.BusinessId, x.UserId }).OnDelete(DeleteBehavior.Restrict);
         b.UserFk(nameof(BusinessPermission.UpdatedBy));
+    }
+}
+
+public sealed class BusinessImageConfiguration : IEntityTypeConfiguration<BusinessImage>
+{
+    public void Configure(EntityTypeBuilder<BusinessImage> b)
+    {
+        b.ToTable("BusinessImages");
+        b.HasKey(x => new { x.BusinessId, x.Kind });
+        b.Property(x => x.Kind).HasMaxLength(20);
+        b.Property(x => x.Content).IsRequired();
+        b.Property(x => x.ContentType).HasMaxLength(50).IsRequired();
+        b.Property(x => x.UpdatedAt).HasColumnType("datetime2(0)");
+        b.HasOne<Business>().WithMany().HasForeignKey(x => x.BusinessId).OnDelete(DeleteBehavior.Cascade);
     }
 }

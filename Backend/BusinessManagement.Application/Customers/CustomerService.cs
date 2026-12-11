@@ -32,7 +32,7 @@ public sealed class CustomerService(IAppDbContext db, ICurrentUser current, IBus
         {
             if (string.IsNullOrWhiteSpace(r.Name)) throw Fail.Validation("name", "Customer name is required for a new customer.");
             customer = new Customer { Mobile = mobile, CreatedBy = a.UserId };
-            ApplyDetails(customer, r.Name, r.Address, r.StateCode, r.Gstin);
+            ApplyDetails(customer, r.Name, r.Address, r.StateCode, r.Gstin, r.DateOfBirth);
             db.Customers.Add(customer);
             try
             {
@@ -78,7 +78,7 @@ public sealed class CustomerService(IAppDbContext db, ICurrentUser current, IBus
         await access.RequireAsync(businessId, Permission.EditCustomers, ct);
         var c = await db.Customers.FirstOrDefaultAsync(x => x.Id == customerId && x.BusinessTags.Any(t => t.BusinessId == businessId), ct)
                 ?? throw new NotFoundException("Customer not found in this business.");
-        ApplyDetails(c, r.Name, r.Address, r.StateCode, r.Gstin);
+        ApplyDetails(c, r.Name, r.Address, r.StateCode, r.Gstin, r.DateOfBirth);
         await db.SaveChangesAsync(ct);   // shared record: the change is audited with the acting member
         return await ToDtoAsync(c, ct);
     }
@@ -101,7 +101,7 @@ public sealed class CustomerService(IAppDbContext db, ICurrentUser current, IBus
     {
         RequireAdmin();
         var c = await db.Customers.FirstOrDefaultAsync(x => x.Id == customerId, ct) ?? throw new NotFoundException("Customer not found.");
-        ApplyDetails(c, r.Name, r.Address, r.StateCode, r.Gstin);
+        ApplyDetails(c, r.Name, r.Address, r.StateCode, r.Gstin, r.DateOfBirth);
         await db.SaveChangesAsync(ct);
         return await ToDtoAsync(c, ct);
     }
@@ -109,9 +109,10 @@ public sealed class CustomerService(IAppDbContext db, ICurrentUser current, IBus
     // ------------------------------------------------------------------ helpers
     private void RequireAdmin() { if (!current.IsAdmin) throw new ForbiddenException(); }
 
-    private static void ApplyDetails(Customer c, string name, string? address, string? stateCode, string? gstin)
+    private static void ApplyDetails(Customer c, string name, string? address, string? stateCode, string? gstin, DateOnly? dateOfBirth)
     {
         c.Name = name.Trim();
+        c.DateOfBirth = dateOfBirth;
         c.Address = address?.Trim();
         c.Gstin = string.IsNullOrWhiteSpace(gstin) ? null : Gstin.Normalize(gstin);
         c.StateCode = c.Gstin is not null ? Gstin.StateCode(c.Gstin) : (string.IsNullOrWhiteSpace(stateCode) ? null : stateCode.Trim());
@@ -161,5 +162,5 @@ public sealed class CustomerService(IAppDbContext db, ICurrentUser current, IBus
     }
 
     private static CustomerDto ToDto(Customer c, IReadOnlyList<long> businessIds) =>
-        new(c.Id, c.Mobile, c.Name, c.Address, c.StateCode, c.Gstin, c.CreatedAt, businessIds);
+        new(c.Id, c.Mobile, c.Name, c.Address, c.StateCode, c.Gstin, c.CreatedAt, businessIds, c.DateOfBirth);
 }
