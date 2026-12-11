@@ -144,7 +144,16 @@ public sealed class InvoiceService(IAppDbContext db, IBusinessAccessService acce
                 .Select(s => (decimal?)s.TotalReceived).FirstOrDefaultAsync(ct) ?? 0m;
         var extras = new InvoicePrintExtras(images.FirstOrDefault(i => i.Kind == BusinessImage.Logo)?.Content,
             images.FirstOrDefault(i => i.Kind == BusinessImage.Signature)?.Content, received);
-        var bytes = pdf.Generate(inv.Snapshot, inv.Status == InvoiceStatus.Cancelled.ToString(), extras);
+        byte[] bytes;
+        try
+        {
+            bytes = pdf.Generate(inv.Snapshot, inv.Status == InvoiceStatus.Cancelled.ToString(), extras);
+        }
+        catch (Exception) when (extras.Logo is not null || extras.Signature is not null)
+        {
+            // A stored image that cannot be drawn must never block the invoice: print it without the images.
+            bytes = pdf.Generate(inv.Snapshot, inv.Status == InvoiceStatus.Cancelled.ToString(), extras with { Logo = null, Signature = null });
+        }
         return new InvoicePdf(bytes, inv.InvoiceNumber.Replace('/', '-') + ".pdf");
     }
 

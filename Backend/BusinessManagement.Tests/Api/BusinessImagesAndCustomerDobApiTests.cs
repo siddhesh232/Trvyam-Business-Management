@@ -12,7 +12,7 @@ namespace BusinessManagement.Tests.Api;
 public sealed class BusinessImagesAndCustomerDobApiTests(ApiFixture fx)
 {
     private readonly TestApi _api = new(fx);
-    private const string TinyPng = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
+    private const string TinyPng = "iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAYAAACp8Z5+AAAAEklEQVR4nGM4ISf3HxkzkC4AAEG4IDH7NXtmAAAAAElFTkSuQmCC";
 
     [SqlFact]
     public async Task Admin_uploads_replaces_and_removes_logo_and_signature_members_can_only_read()
