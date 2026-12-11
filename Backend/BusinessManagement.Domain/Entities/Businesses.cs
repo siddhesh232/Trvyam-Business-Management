@@ -13,6 +13,10 @@ public class Business : ISoftDeletable
     public string? LogoUrl { get; set; }
     public string? AddressLine { get; set; }
     public string? StateCode { get; set; }
+    /// <summary>Printed on invoices.</summary>
+    public string? Phone { get; set; }
+    /// <summary>Printed on invoices; when empty the Admin's email is printed.</summary>
+    public string? Email { get; set; }
     public bool IsActive { get; set; } = true;
     public DateTime CreatedAt { get; set; }
     public long CreatedBy { get; set; }
@@ -22,6 +26,23 @@ public class Business : ISoftDeletable
     public byte[] RowVersion { get; set; } = [];
 
     public ICollection<BusinessMember> Members { get; set; } = [];
+}
+
+/// <summary>An image of a business printed on its invoices: the logo or the authorised signatory's signature.
+/// Kept in its own table so loading a business never loads the image bytes.</summary>
+public class BusinessImage
+{
+    public const string Logo = "logo";
+    public const string Signature = "signature";
+
+    public long BusinessId { get; set; }
+    /// <summary><see cref="Logo"/> or <see cref="Signature"/>.</summary>
+    public string Kind { get; set; } = string.Empty;
+    public byte[] Content { get; set; } = [];
+    /// <summary>image/png or image/jpeg.</summary>
+    public string ContentType { get; set; } = string.Empty;
+    public DateTime UpdatedAt { get; set; }
+    public long UpdatedBy { get; set; }
 }
 
 /// <summary>Grants ACCESS to a business. What the member may DO is in <see cref="BusinessPermission"/>.</summary>

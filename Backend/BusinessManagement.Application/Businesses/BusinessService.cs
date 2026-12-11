@@ -57,7 +57,9 @@ public sealed class BusinessService(IAppDbContext db, ICurrentUser current, Memb
             .Where(m => m.BusinessId == id && m.IsActive)
             .OrderBy(m => m.User!.Name)
             .Select(m => new BusinessMemberDto(m.UserId, m.User!.Name, m.User.Username, m.User.Role.ToString(), m.AssignedAt)).ToListAsync(ct);
-        return new BusinessDetailDto(b.Id, b.Name, b.Description, b.GstNumber, b.Category, b.LogoUrl, b.AddressLine, b.StateCode, b.IsActive, members);
+        var kinds = await db.BusinessImages.AsNoTracking().Where(i => i.BusinessId == id).Select(i => i.Kind).ToListAsync(ct);
+        return new BusinessDetailDto(b.Id, b.Name, b.Description, b.GstNumber, b.Category, b.LogoUrl, b.AddressLine, b.StateCode, b.IsActive, members,
+            b.Phone, b.Email, kinds.Contains(BusinessImage.Logo), kinds.Contains(BusinessImage.Signature));
     }
 
     // ------------------------------------------------------------------ writes (Admin)
@@ -75,6 +77,7 @@ public sealed class BusinessService(IAppDbContext db, ICurrentUser current, Memb
 
         var business = new Business { CreatedBy = current.UserId!.Value, IsActive = true };
         Apply(business, r.Name, r.Description, r.GstNumber, r.Category, r.LogoUrl, r.AddressLine, r.StateCode);
+        SetContact(business, r.Phone, r.Email);
         db.Businesses.Add(business);
         await db.SaveChangesAsync(ct);
 
@@ -90,6 +93,7 @@ public sealed class BusinessService(IAppDbContext db, ICurrentUser current, Memb
         var business = await db.Businesses.FirstOrDefaultAsync(b => b.Id == id, ct) ?? throw new NotFoundException("Business not found.");
         await EnsureUniqueAsync(r.Name, r.GstNumber, id, ct);
         Apply(business, r.Name, r.Description, r.GstNumber, r.Category, r.LogoUrl, r.AddressLine, r.StateCode);
+        SetContact(business, r.Phone, r.Email);
         business.IsActive = r.IsActive;
         await db.SaveChangesAsync(ct);
         return await GetAsync(id, ct);
@@ -164,6 +168,73 @@ public sealed class BusinessService(IAppDbContext db, ICurrentUser current, Memb
             if (await db.Businesses.AnyAsync(b => b.GstNumber == g && b.Id != exceptId, ct))
                 throw new ConflictException("A business with this GST number already exists.");
         }
+    }
+
+    // ------------------------------------------------------------------ logo and signature images
+    public const int MaxImageBytes = 500 * 1024;
+    private static readonly string[] ImageKinds = [BusinessImage.Logo, BusinessImage.Signature];
+    private static readonly string[] ImageTypes = ["image/png", "image/jpeg"];
+
+    private static string ImageKind(string kind)
+    {
+        var k = kind.Trim().ToLowerInvariant();
+        return ImageKinds.Contains(k) ? k : throw new NotFoundException("Unknown image.");
+    }
+
+    public async Task SetImageAsync(long businessId, string kind, UploadBusinessImageRequest r, CancellationToken ct)
+    {
+        RequireAdmin();
+        var k = ImageKind(kind);
+        if (!await db.Businesses.AnyAsync(b => b.Id == businessId, ct)) throw new NotFoundException("Business not found.");
+        var type = r.ContentType.Trim().ToLowerInvariant();
+        if (type == "image/jpg") type = "image/jpeg";
+        if (!ImageTypes.Contains(type)) throw Fail.Validation("contentType", "Upload a PNG or JPEG image.");
+        byte[] bytes;
+        try { bytes = Convert.FromBase64String(r.Base64); }
+        catch (FormatException) { throw Fail.Validation("base64", "The image could not be read."); }
+        if (bytes.Length == 0) throw Fail.Validation("base64", "The image is empty.");
+        if (bytes.Length > MaxImageBytes) throw Fail.Validation("base64", "The image is larger than 500 KB. Choose a smaller one.");
+        if (!LooksLike(bytes, type)) throw Fail.Validation("base64", "The file is not a PNG or JPEG image.");
+
+        var image = await db.BusinessImages.FirstOrDefaultAsync(i => i.BusinessId == businessId && i.Kind == k, ct);
+        if (image is null)
+        {
+            image = new BusinessImage { BusinessId = businessId, Kind = k };
+            db.BusinessImages.Add(image);
+        }
+        image.Content = bytes;
+        image.ContentType = type;
+        image.UpdatedAt = DateTime.UtcNow;
+        image.UpdatedBy = current.UserId!.Value;
+        await db.SaveChangesAsync(ct);
+    }
+
+    public async Task DeleteImageAsync(long businessId, string kind, CancellationToken ct)
+    {
+        RequireAdmin();
+        var k = ImageKind(kind);
+        var image = await db.BusinessImages.FirstOrDefaultAsync(i => i.BusinessId == businessId && i.Kind == k, ct);
+        if (image is null) return;
+        db.BusinessImages.Remove(image);
+        await db.SaveChangesAsync(ct);
+    }
+
+    public async Task<BusinessImageFile?> GetImageAsync(long businessId, string kind, CancellationToken ct)
+    {
+        var k = ImageKind(kind);
+        return await db.BusinessImages.AsNoTracking().Where(i => i.BusinessId == businessId && i.Kind == k)
+            .Select(i => new BusinessImageFile(i.Content, i.ContentType)).FirstOrDefaultAsync(ct);
+    }
+
+    /// <summary>Checks the file's magic bytes, so a renamed non-image is refused.</summary>
+    private static bool LooksLike(byte[] b, string type) => type == "image/png"
+        ? b.Length > 8 && b[0] == 0x89 && b[1] == 0x50 && b[2] == 0x4E && b[3] == 0x47
+        : b.Length > 3 && b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF;
+
+    private static void SetContact(Business b, string? phone, string? email)
+    {
+        b.Phone = string.IsNullOrWhiteSpace(phone) ? null : phone.Trim();
+        b.Email = string.IsNullOrWhiteSpace(email) ? null : email.Trim();
     }
 
     private static void Apply(Business b, string name, string? description, string? gst, string? category, string? logo, string? address, string? stateCode)

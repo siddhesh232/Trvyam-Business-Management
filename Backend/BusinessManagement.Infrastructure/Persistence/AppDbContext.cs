@@ -14,7 +14,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
     : DbContext(options), IAppDbContext
 {
     private static readonly HashSet<string> AuditIgnoredProps =
-        ["PasswordHash", "TokenHash", "RowVersion", "UpdatedAt", "UpdatedBy"];
+        ["PasswordHash", "TokenHash", "RowVersion", "UpdatedAt", "UpdatedBy", "Content"];   // Content: image bytes
 
     public DbSet<User> Users => Set<User>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
@@ -27,6 +27,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
     public DbSet<Product> Products => Set<Product>();
     public DbSet<BusinessProduct> BusinessProducts => Set<BusinessProduct>();
     public DbSet<ProductCategory> ProductCategories => Set<ProductCategory>();
+    public DbSet<BusinessImage> BusinessImages => Set<BusinessImage>();
     public DbSet<Expense> Expenses => Set<Expense>();
     public DbSet<SalesOrder> SalesOrders => Set<SalesOrder>();
     public DbSet<SalesOrderItem> SalesOrderItems => Set<SalesOrderItem>();
@@ -77,8 +78,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
 
             if (entry.Entity is not INotAudited)
             {
-                if (entry.State == EntityState.Added) newJson = Serialize(entry.Properties.Select(p => (p.Metadata.Name, p.CurrentValue)));
-                else if (entry.State == EntityState.Deleted) oldJson = Serialize(entry.Properties.Select(p => (p.Metadata.Name, p.OriginalValue)));
+                if (entry.State == EntityState.Added) newJson = Serialize(entry.Properties.Where(p => !AuditIgnoredProps.Contains(p.Metadata.Name)).Select(p => (p.Metadata.Name, p.CurrentValue)));
+                else if (entry.State == EntityState.Deleted) oldJson = Serialize(entry.Properties.Where(p => !AuditIgnoredProps.Contains(p.Metadata.Name)).Select(p => (p.Metadata.Name, p.OriginalValue)));
             }
 
             if (entry.State == EntityState.Deleted && entry.Entity is ISoftDeletable soft)

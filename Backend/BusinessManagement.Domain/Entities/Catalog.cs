@@ -11,6 +11,7 @@ public class Customer : ISoftDeletable
     public string? Address { get; set; }
     public string? StateCode { get; set; }
     public string? Gstin { get; set; }
+    public DateOnly? DateOfBirth { get; set; }
     public DateTime CreatedAt { get; set; }
     public long CreatedBy { get; set; }
     public DateTime? UpdatedAt { get; set; }

@@ -15,6 +15,7 @@ public sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>
         b.Property(x => x.Address).HasMaxLength(400);
         b.Property(x => x.StateCode).HasColumnType("char(2)");
         b.Property(x => x.Gstin).HasColumnType("char(15)");
+        b.Property(x => x.DateOfBirth).HasColumnType("date");
         b.Property(x => x.RowVersion).IsRowVersion();
         b.UserFk(nameof(Customer.CreatedBy), nameof(Customer.UpdatedBy));
         // One global record per mobile number: no duplicates across businesses (FRD s.6).

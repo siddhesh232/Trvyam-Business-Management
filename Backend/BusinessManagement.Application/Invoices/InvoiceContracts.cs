@@ -2,7 +2,9 @@ using BusinessManagement.Application.Common;
 
 namespace BusinessManagement.Application.Invoices;
 
-public sealed record InvoiceParty(string Name, string? Gstin, string? Address, string? StateCode, string? Mobile);
+/// <param name="Mobile">Seller: the business phone. Buyer: the customer's mobile.</param>
+/// <param name="Email">Seller only (business email, else the Admin's).</param>
+public sealed record InvoiceParty(string Name, string? Gstin, string? Address, string? StateCode, string? Mobile, string? Email = null);
 
 public sealed record InvoiceLine(int No, string Description, string? Hsn, decimal Quantity, string Unit, decimal UnitPrice,
     decimal Discount, decimal Taxable, decimal GstRate, decimal Cgst, decimal Sgst, decimal Igst, decimal Total);
@@ -28,9 +30,13 @@ public sealed record CancelInvoiceRequest(string Reason);
 
 public sealed record InvoicePdf(byte[] Content, string FileName);
 
+/// <summary>Printed with an invoice but not frozen in it: the business's current logo and signature, and what has been
+/// received against the sale so far (null for credit notes).</summary>
+public sealed record InvoicePrintExtras(byte[]? Logo, byte[]? Signature, decimal? Received);
+
 public interface IInvoicePdfGenerator
 {
-    byte[] Generate(InvoiceSnapshot invoice, bool cancelled);
+    byte[] Generate(InvoiceSnapshot invoice, bool cancelled, InvoicePrintExtras? extras = null);
 }
 
 public interface IInvoiceService
