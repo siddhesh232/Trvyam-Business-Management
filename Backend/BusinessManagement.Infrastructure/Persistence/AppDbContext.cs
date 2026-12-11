@@ -172,7 +172,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ICurren
         var id = e.Metadata.FindProperty("Id");
         if (id is not null) return Convert.ToInt64(e.Property("Id").CurrentValue ?? 0L);
         // Composite-key link tables: use the "other" key part (e.g. UserId, CustomerId, ProductId).
-        var keys = e.Metadata.FindPrimaryKey()!.Properties.Select(p => p.Name).ToList();
+        // Only numeric key parts can be an audit EntityId (BusinessImage's second key part is the text "logo" / "signature").
+        var keys = e.Metadata.FindPrimaryKey()!.Properties.Where(p => p.ClrType == typeof(long)).Select(p => p.Name).ToList();
         var name = keys.FirstOrDefault(k => k != "BusinessId") ?? keys[0];
         return Convert.ToInt64(e.Property(name).CurrentValue ?? 0L);
     }
