@@ -1,7 +1,7 @@
 import type { BusinessDetail, CreateBusinessRequest, UpdateBusinessRequest } from '../types/api';
 import type { BusinessFormValues } from './validation';
 
-export const emptyBusinessForm = (): BusinessFormValues => ({ name: '', category: '', description: '', gstNumber: '', stateCode: '', addressLine: '' });
+export const emptyBusinessForm = (): BusinessFormValues => ({ name: '', category: '', description: '', gstNumber: '', stateCode: '', addressLine: '', phone: '', email: '' });
 
 export const businessToForm = (b: BusinessDetail): BusinessFormValues => ({
   name: b.name,
@@ -10,6 +10,8 @@ export const businessToForm = (b: BusinessDetail): BusinessFormValues => ({
   gstNumber: b.gstNumber ?? '',
   stateCode: b.stateCode ?? '',
   addressLine: b.addressLine ?? '',
+  phone: b.phone ?? '',
+  email: b.email ?? '',
 });
 
 const orNull = (value: string) => value.trim() || null;
@@ -22,6 +24,8 @@ function common(values: BusinessFormValues) {
     gstNumber: values.gstNumber.trim().toUpperCase() || null,
     stateCode: orNull(values.stateCode),
     addressLine: orNull(values.addressLine),
+    phone: orNull(values.phone),
+    email: orNull(values.email),
   };
 }
 

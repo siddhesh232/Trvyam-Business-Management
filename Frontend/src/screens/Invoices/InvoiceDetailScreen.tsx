@@ -22,6 +22,7 @@ import { selectIsAdmin } from '../../store/selectors/authSelectors';
 import { selectCan } from '../../store/selectors/businessSelectors';
 import { selectInvoiceDetail } from '../../store/selectors/invoiceSelectors';
 import { invoiceFileService, PdfShareError } from '../../services/invoiceFileService';
+import { whatsAppNumber } from '../../utils/whatsapp';
 import { spacing } from '../../theme/spacing';
 import type { InvoiceParty } from '../../types/api';
 import { formatCurrency, formatDate, formatQuantity } from '../../utils/formatters';
@@ -100,6 +101,23 @@ export function InvoiceDetailScreen({ route, navigation }: Props) {
       return;
     }
     setCancelError(('payload' in result && result.payload?.message) || strings.common.somethingWrong);
+  };
+
+  const onSendWhatsApp = async (invoiceNumber: string, mobile: string, customerName: string, businessName: string) => {
+    if (sharing) {
+      return;
+    }
+    setSharing(true);
+    setShareError(null);
+    try {
+      const path = await invoiceFileService.download(businessId, invoiceId, invoiceNumber);
+      const message = strings.invoices.whatsAppMessage.replace('{name}', customerName).replace('{business}', businessName).replace('{number}', invoiceNumber);
+      await invoiceFileService.shareToWhatsApp(path, invoiceNumber, mobile, message);
+    } catch (error) {
+      setShareError(error instanceof PdfShareError && error.stage === 'share' ? strings.invoices.sharePdfOpenFailed : strings.invoices.sharePdfFailed);
+    } finally {
+      setSharing(false);
+    }
   };
 
   const onSharePdf = async (invoiceNumber: string) => {
@@ -207,7 +225,13 @@ export function InvoiceDetailScreen({ route, navigation }: Props) {
         <Line label={strings.invoices.total} value={formatCurrency(invoice.grandTotal)} strong testID="invoice-total" />
       </Card>
       <Spacer size="md" />
-      <PrimaryButton title={strings.invoices.sharePdf} onPress={() => onSharePdf(invoice.invoiceNumber)} loading={sharing} testID="invoice-share-pdf" />
+      {snap.buyer.mobile && whatsAppNumber(snap.buyer.mobile).length >= 10 ? (
+        <>
+          <PrimaryButton title={strings.invoices.sendWhatsApp} onPress={() => onSendWhatsApp(invoice.invoiceNumber, snap.buyer.mobile as string, snap.buyer.name, snap.seller.name)} loading={sharing} testID="invoice-send-whatsapp" />
+          <Spacer size="sm" />
+        </>
+      ) : null}
+      <PrimaryButton title={strings.invoices.sharePdf} variant={snap.buyer.mobile ? 'secondary' : 'primary'} onPress={() => onSharePdf(invoice.invoiceNumber)} loading={sharing} testID="invoice-share-pdf" />
       {shareError ? (
         <>
           <Spacer size="sm" />

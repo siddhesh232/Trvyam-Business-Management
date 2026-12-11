@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Switch, View } from 'react-native';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -12,12 +12,16 @@ import { Spacer } from '../../components/common/Spacer';
 import { RequireAdmin } from '../../components/feature-specific/RequireAdmin';
 import { TeamPicker } from '../../components/feature-specific/TeamPicker';
 import { FormTextInput } from '../../components/inputs/FormTextInput';
+import { ImagePickerField, PickedImage } from '../../components/inputs/ImagePickerField';
 import { ConfirmDialog } from '../../components/modals/ConfirmDialog';
 import { colors } from '../../constants/colors';
 import { strings } from '../../constants/strings';
 import type { BusinessStackParamList } from '../../navigation/types';
 import { createBusiness, deleteBusiness, updateBusiness } from '../../store/actions/businessAdminActions';
+import { fetchBusinessDetail } from '../../store/actions/businessActions';
 import { fetchMembers } from '../../store/actions/memberActions';
+import { businessImageService } from '../../services/businessImageService';
+import type { BusinessImageKind } from '../../types/api';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { selectIsAdmin } from '../../store/selectors/authSelectors';
 import { selectBusinessDetail } from '../../store/selectors/businessSelectors';
@@ -29,7 +33,7 @@ import { toggleId } from '../../utils/memberForm';
 import { BusinessFormValues, businessSchema } from '../../utils/validation';
 
 type Props = NativeStackScreenProps<BusinessStackParamList, 'BusinessForm'>;
-const FIELDS = ['name', 'category', 'description', 'gstNumber', 'stateCode', 'addressLine'] as const;
+const FIELDS = ['name', 'category', 'description', 'gstNumber', 'stateCode', 'addressLine', 'phone', 'email'] as const;
 
 /** Create a business (with its first team) or edit one. Admin only. */
 export function BusinessFormScreen({ route, navigation }: Props) {
@@ -46,6 +50,10 @@ export function BusinessFormScreen({ route, navigation }: Props) {
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [logo, setLogo] = useState<PickedImage>(null);
+  const [signature, setSignature] = useState<PickedImage>(null);
+  const loadLogo = useCallback(() => (existing?.hasLogo ? businessImageService.load(existing.id, 'logo') : Promise.resolve(null)), [existing?.id, existing?.hasLogo]);
+  const loadSignature = useCallback(() => (existing?.hasSignature ? businessImageService.load(existing.id, 'signature') : Promise.resolve(null)), [existing?.id, existing?.hasSignature]);
 
   const { control, handleSubmit, setError } = useForm<BusinessFormValues>({
     resolver: zodResolver(businessSchema),
@@ -94,11 +102,41 @@ export function BusinessFormScreen({ route, navigation }: Props) {
       : await dispatch(createBusiness(toCreateBusinessRequest(values, { memberIds, employeeIds })));
     setSubmitting(false);
     if (result.meta.requestStatus === 'fulfilled') {
+      const saved = (result as { payload?: { id?: number } }).payload;
+      const businessIdSaved = existing?.id ?? saved?.id;
+      if (businessIdSaved !== undefined && !(await uploadImages(businessIdSaved))) {
+        setFormError(strings.businessAdmin.imageUploadFailed);
+        return;
+      }
+      if (businessIdSaved !== undefined && (logo || signature)) {
+        dispatch(fetchBusinessDetail(businessIdSaved));   // refresh hasLogo / hasSignature
+      }
       navigation.goBack();
     } else {
       fail((result as { payload?: { fieldErrors?: Record<string, string[]> | null; message: string } }).payload);
     }
   });
+
+  /** Sends the chosen / removed logo and signature. Returns false when any of them failed. */
+  const uploadImages = async (id: number): Promise<boolean> => {
+    const jobs: [BusinessImageKind, PickedImage][] = [['logo', logo], ['signature', signature]];
+    let ok = true;
+    for (const [kind, picked] of jobs) {
+      if (!picked) {
+        continue;
+      }
+      try {
+        if (picked.kind === 'new') {
+          await businessImageService.upload(id, kind, picked.contentType, picked.base64);
+        } else {
+          await businessImageService.remove(id, kind);
+        }
+      } catch {
+        ok = false;
+      }
+    }
+    return ok;
+  };
 
   const onDelete = async () => {
     if (!existing) {
@@ -130,6 +168,10 @@ export function BusinessFormScreen({ route, navigation }: Props) {
         <FormTextInput control={control} name="gstNumber" label={strings.businessAdmin.gstin} autoCapitalize="characters" autoCorrect={false} />
         <FormTextInput control={control} name="stateCode" label={strings.businessAdmin.stateCode} keyboardType="number-pad" />
         <FormTextInput control={control} name="addressLine" label={strings.businessAdmin.address} multiline autoCapitalize="sentences" />
+        <FormTextInput control={control} name="phone" label={strings.businessAdmin.phone} keyboardType="phone-pad" />
+        <FormTextInput control={control} name="email" label={strings.businessAdmin.email} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} />
+        <ImagePickerField label={strings.businessAdmin.logo} hint={strings.businessAdmin.logoHint} loadExisting={loadLogo} value={logo} onChange={setLogo} testID="business-logo" />
+        <ImagePickerField label={strings.businessAdmin.signature} hint={strings.businessAdmin.signatureHint} loadExisting={loadSignature} value={signature} onChange={setSignature} testID="business-signature" />
 
         {isEdit ? (
           <View style={styles.switchRow}>

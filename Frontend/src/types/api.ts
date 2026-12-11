@@ -168,6 +168,11 @@ export interface BusinessDetail {
   stateCode?: string | null;
   isActive: boolean;
   members: BusinessMember[];
+  phone?: string | null;
+  email?: string | null;
+  /** A logo / signature image is stored on the server (GET /businesses/{id}/images/logo | signature). */
+  hasLogo?: boolean;
+  hasSignature?: boolean;
 }
 
 export interface RecentSale {
@@ -322,6 +327,8 @@ export interface CreateBusinessRequest {
   stateCode?: string | null;
   memberIds: number[];
   employeeIds: number[];
+  phone?: string | null;
+  email?: string | null;
 }
 /** PUT replaces every field: logoUrl is not editable in the app, so the existing value is sent back. */
 export interface UpdateBusinessRequest {
@@ -333,7 +340,10 @@ export interface UpdateBusinessRequest {
   addressLine?: string | null;
   stateCode?: string | null;
   isActive: boolean;
+  phone?: string | null;
+  email?: string | null;
 }
+export type BusinessImageKind = 'logo' | 'signature';
 export interface SetBusinessMembersRequest {
   memberIds: number[];
   employeeIds: number[];
@@ -418,6 +428,8 @@ export interface Customer {
   gstin?: string | null;
   createdAt: string;
   businessIds: number[];
+  /** YYYY-MM-DD */
+  dateOfBirth?: string | null;
 }
 
 /** Find-or-create by mobile number, then tag the business. Name is needed only when the mobile is new. */
@@ -427,6 +439,7 @@ export interface ResolveCustomerRequest {
   address: string | null;
   stateCode: string | null;
   gstin: string | null;
+  dateOfBirth?: string | null;
 }
 
 export interface ResolveCustomerResponse {
@@ -440,6 +453,7 @@ export interface UpdateCustomerRequest {
   address: string | null;
   stateCode: string | null;
   gstin: string | null;
+  dateOfBirth?: string | null;
 }
 
 export type PaymentStatus = 'Unpaid' | 'PartiallyPaid' | 'Paid';

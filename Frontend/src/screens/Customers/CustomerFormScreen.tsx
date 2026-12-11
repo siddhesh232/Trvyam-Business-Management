@@ -24,7 +24,7 @@ import { formatMobile } from '../../utils/formatters';
 import { CustomerFormValues, customerSchema } from '../../utils/validation';
 
 type Props = NativeStackScreenProps<BusinessStackParamList, 'CustomerForm'>;
-const FIELDS = ['mobile', 'name', 'address', 'gstin', 'stateCode'] as const;
+const FIELDS = ['mobile', 'name', 'address', 'gstin', 'stateCode', 'dateOfBirth'] as const;
 
 /**
  * Add: find-or-create by mobile and tag this business (never a duplicate). Edit: name, address, GSTIN, state of a
@@ -122,6 +122,7 @@ export function CustomerFormScreen({ route, navigation }: Props) {
       <FormTextInput control={control} name="address" label={strings.customers.address} multiline />
       <FormTextInput control={control} name="gstin" label={strings.customers.gstin} autoCapitalize="characters" autoCorrect={false} />
       <FormTextInput control={control} name="stateCode" label={strings.customers.stateCode} keyboardType="number-pad" />
+      <FormTextInput control={control} name="dateOfBirth" label={strings.customers.dateOfBirth} keyboardType="numbers-and-punctuation" placeholder="DD-MM-YYYY" maxLength={10} />
       <AppText variant="caption" color="textMuted" style={styles.hint}>
         {isEdit ? strings.customers.sharedHint : strings.customers.existingHint}
       </AppText>

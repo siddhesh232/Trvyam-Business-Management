@@ -44,6 +44,7 @@ export const apiEndpoints = {
   products: '/products',
   product: (id: number) => `/products/${id}`,
   productBusinesses: (id: number) => `/products/${id}/businesses`,
+  businessImage: (businessId: number, kind: string) => `/businesses/${businessId}/images/${kind}`,
   businessProducts: (businessId: number) => `/businesses/${businessId}/products`,
   businessProduct: (businessId: number, productId: number) => `/businesses/${businessId}/products/${productId}`,
   categories: '/categories',

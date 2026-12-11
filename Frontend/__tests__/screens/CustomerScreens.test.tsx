@@ -101,7 +101,7 @@ describe('CustomerFormScreen', () => {
     await settle();
     fill(utils, { mobile: '98765 43210', name: 'Ravi Kumar', gstin: '27abcde1234f1z5' });
     fireEvent.press(utils.getByTestId('customer-save'));
-    await waitFor(() => expect(customers.resolve).toHaveBeenCalledWith(7, { mobile: '98765 43210', name: 'Ravi Kumar', address: null, stateCode: null, gstin: '27ABCDE1234F1Z5' }));
+    await waitFor(() => expect(customers.resolve).toHaveBeenCalledWith(7, { mobile: '98765 43210', name: 'Ravi Kumar', address: null, stateCode: null, gstin: '27ABCDE1234F1Z5', dateOfBirth: null }));
     expect(await utils.findByText('New customer added')).toBeTruthy();
     fireEvent.press(utils.getByTestId('customer-done'));
     expect(goBack).toHaveBeenCalled();
@@ -154,7 +154,7 @@ describe('CustomerFormScreen', () => {
     expect(utils.getByTestId('input-name').props.value).toBe('Ravi Kumar');
     fill(utils, { name: 'Ravi K' });
     fireEvent.press(utils.getByTestId('customer-save'));
-    await waitFor(() => expect(customers.update).toHaveBeenCalledWith(7, 5, { name: 'Ravi K', address: '12 Market Rd', stateCode: '27', gstin: null }));
+    await waitFor(() => expect(customers.update).toHaveBeenCalledWith(7, 5, { name: 'Ravi K', address: '12 Market Rd', stateCode: '27', gstin: null, dateOfBirth: null }));
     await waitFor(() => expect(goBack).toHaveBeenCalled());
   });
 

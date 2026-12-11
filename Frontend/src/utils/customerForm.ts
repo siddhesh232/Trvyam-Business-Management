@@ -1,9 +1,10 @@
 import type { Customer, ResolveCustomerRequest, UpdateCustomerRequest } from '../types/api';
+import { dobTextToIso, isoToDobText } from './dateOfBirth';
 import type { CustomerFormValues } from './validation';
 
-export const emptyCustomerForm = (): CustomerFormValues => ({ mobile: '', name: '', address: '', gstin: '', stateCode: '' });
+export const emptyCustomerForm = (): CustomerFormValues => ({ mobile: '', name: '', address: '', gstin: '', stateCode: '', dateOfBirth: '' });
 
-export const customerToForm = (c: Customer): CustomerFormValues => ({ mobile: c.mobile, name: c.name, address: c.address ?? '', gstin: c.gstin ?? '', stateCode: c.stateCode ?? '' });
+export const customerToForm = (c: Customer): CustomerFormValues => ({ mobile: c.mobile, name: c.name, address: c.address ?? '', gstin: c.gstin ?? '', stateCode: c.stateCode ?? '', dateOfBirth: isoToDobText(c.dateOfBirth) });
 
 const orNull = (value: string) => value.trim() || null;
 
@@ -14,9 +15,11 @@ export const toResolveRequest = (values: CustomerFormValues): ResolveCustomerReq
   address: orNull(values.address),
   stateCode: orNull(values.stateCode),
   gstin: values.gstin.trim().toUpperCase() || null,
+  dateOfBirth: dobTextToIso(values.dateOfBirth),
 });
 
 export const toUpdateCustomerRequest = (values: CustomerFormValues): UpdateCustomerRequest => ({
+  dateOfBirth: dobTextToIso(values.dateOfBirth),
   name: values.name.trim(),
   address: orNull(values.address),
   stateCode: orNull(values.stateCode),

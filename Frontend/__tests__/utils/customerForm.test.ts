@@ -28,14 +28,15 @@ describe('customer form mapping', () => {
   const customer: Customer = { id: 5, mobile: '9876543210', name: 'Ravi', address: null, stateCode: null, gstin: null, createdAt: '2026-11-01T00:00:00Z', businessIds: [7] };
 
   it('prefills with empty strings for missing optionals', () => {
-    expect(customerToForm(customer)).toEqual({ mobile: '9876543210', name: 'Ravi', address: '', gstin: '', stateCode: '' });
+    expect(customerToForm(customer)).toEqual({ mobile: '9876543210', name: 'Ravi', address: '', gstin: '', stateCode: '', dateOfBirth: '' });
+    expect(customerToForm({ ...customer, dateOfBirth: '1990-05-17' }).dateOfBirth).toBe('17-05-1990');
   });
 
   it('builds the resolve request: blanks become null, GSTIN is upper-cased, mobile is sent as typed', () => {
-    expect(toResolveRequest({ mobile: ' 98765 43210 ', name: ' ', address: '', gstin: '27abcde1234f1z5', stateCode: '' })).toEqual({ mobile: '98765 43210', name: null, address: null, stateCode: null, gstin: '27ABCDE1234F1Z5' });
+    expect(toResolveRequest({ mobile: ' 98765 43210 ', name: ' ', address: '', gstin: '27abcde1234f1z5', stateCode: '', dateOfBirth: '17-05-1990' })).toEqual({ mobile: '98765 43210', name: null, address: null, stateCode: null, gstin: '27ABCDE1234F1Z5', dateOfBirth: '1990-05-17' });
   });
 
   it('builds the update request without a mobile', () => {
-    expect(toUpdateCustomerRequest({ mobile: '9876543210', name: ' Ravi K ', address: '12 Market Rd', gstin: '', stateCode: '27' })).toEqual({ name: 'Ravi K', address: '12 Market Rd', stateCode: '27', gstin: null });
+    expect(toUpdateCustomerRequest({ mobile: '9876543210', name: ' Ravi K ', address: '12 Market Rd', gstin: '', stateCode: '27', dateOfBirth: '' })).toEqual({ name: 'Ravi K', address: '12 Market Rd', stateCode: '27', gstin: null, dateOfBirth: null });
   });
 });

@@ -82,7 +82,7 @@ describe('AdminCustomerFormScreen', () => {
     expect(utils.getByTestId('input-name').props.value).toBe('Ravi Kumar');
     fireEvent.changeText(utils.getByTestId('input-name'), 'Ravi K');
     fireEvent.press(utils.getByTestId('customer-save'));
-    await waitFor(() => expect(customers.updateAny).toHaveBeenCalledWith(5, { name: 'Ravi K', address: '12 Market Rd', stateCode: '27', gstin: null }));
+    await waitFor(() => expect(customers.updateAny).toHaveBeenCalledWith(5, { name: 'Ravi K', address: '12 Market Rd', stateCode: '27', gstin: null, dateOfBirth: null }));
     await waitFor(() => expect(goBack).toHaveBeenCalled());
   });
 

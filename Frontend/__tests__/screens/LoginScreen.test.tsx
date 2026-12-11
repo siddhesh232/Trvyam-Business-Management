@@ -51,12 +51,12 @@ describe('LoginScreen', () => {
     expect(await findByText(/Cannot reach the server/)).toBeTruthy();
   });
 
-  it('explains an expired session and links to the Admin password reset', () => {
+  it('explains an expired session and tells users to contact the administrator (no self-service reset)', () => {
     const state = stateFor(null);
     state.auth.sessionExpired = true;
-    const { getByTestId } = renderLogin(state);
+    const { getByTestId, queryByTestId } = renderLogin(state);
     expect(getByTestId('session-expired')).toBeTruthy();
-    fireEvent.press(getByTestId('forgot-link'));
-    expect(navigation.navigate).toHaveBeenCalledWith('ForgotPassword');
+    expect(getByTestId('forgot-note')).toHaveTextContent('Forgot password? Contact your administrator.');
+    expect(queryByTestId('forgot-link')).toBeNull();
   });
 });
