@@ -34,7 +34,7 @@ jobs:
           dotnet test BusinessManagement.sln --no-build -c Release --logger "console;verbosity=normal" 2>&1 | tee test.log
           code=${PIPESTATUS[0]}
           if [ $code -ne 0 ]; then
-            msg=$(grep -vE '^\s*$' test.log | grep -E "Failed |Error Message|Exception|Assert|Expected|error " | head -c 3500 | sed ':a;N;$!ba;s/\n/%0A/g')
+            msg=$(grep -vE '^\s*$' test.log | grep -A7 -E "^\s+Failed [A-Za-z_]+" | grep -vE "Stack Trace|^\s+at " | head -c 3500 | sed ':a;N;$!ba;s/\n/%0A/g')
             echo "::error title=TestFailure::${msg}"
           fi
           exit $code
