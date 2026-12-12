@@ -25,9 +25,10 @@ public sealed record SalesOrderDto(long Id, long BusinessId, DateOnly OrderDate,
 public sealed record SaleItemRequest(long ProductId, decimal Quantity, decimal? UnitPrice, decimal ItemDiscount);
 
 /// <param name="OrderDiscount">Discount on the whole order (amount, before GST); spread over the lines pro rata.</param>
-public sealed record CreateSaleRequest(long CustomerId, DateOnly OrderDate, IReadOnlyList<SaleItemRequest> Items, decimal OrderDiscount);
+/// <param name="WithoutGst">A non-GST sale: no GST is charged and a plain bill is issued. Only the Admin may choose this for a business that has a GSTIN.</param>
+public sealed record CreateSaleRequest(long CustomerId, DateOnly OrderDate, IReadOnlyList<SaleItemRequest> Items, decimal OrderDiscount, bool WithoutGst = false);
 
-public sealed record UpdateSaleRequest(DateOnly OrderDate, IReadOnlyList<SaleItemRequest> Items, decimal OrderDiscount);
+public sealed record UpdateSaleRequest(DateOnly OrderDate, IReadOnlyList<SaleItemRequest> Items, decimal OrderDiscount, bool WithoutGst = false);
 
 public interface ISalesService
 {

@@ -185,7 +185,7 @@ export function InvoiceDetailScreen({ route, navigation }: Props) {
         <Line label={strings.invoices.date} value={formatDate(invoice.invoiceDate)} />
         <Line label={strings.invoices.issuedBy} value={invoice.issuedByName} />
         {snap.placeOfSupplyState ? <Line label={strings.invoices.placeOfSupply} value={snap.placeOfSupplyState} /> : null}
-        <Line label={strings.invoices.gst} value={invoice.isInterState ? strings.invoices.interState : strings.invoices.intraState} />
+        {invoice.docType !== 'Bill' ? <Line label={strings.invoices.gst} value={invoice.isInterState ? strings.invoices.interState : strings.invoices.intraState} /> : null}
         {snap.originalInvoiceNumber ? <Line label={strings.invoices.originalInvoice} value={snap.originalInvoiceNumber} /> : null}
       </Card>
       <Spacer size="md" />
@@ -218,9 +218,9 @@ export function InvoiceDetailScreen({ route, navigation }: Props) {
         <Line label={strings.invoices.subtotal} value={formatCurrency(snap.subtotal)} />
         {snap.totalDiscount > 0 ? <Line label={strings.invoices.discount} value={`− ${formatCurrency(snap.totalDiscount)}`} /> : null}
         <Line label={strings.invoices.taxable} value={formatCurrency(snap.taxable)} />
-        {invoice.isInterState ? <Line label={strings.invoices.igst} value={formatCurrency(invoice.igst)} testID="invoice-igst" /> : null}
-        {!invoice.isInterState ? <Line label={strings.invoices.cgst} value={formatCurrency(invoice.cgst)} testID="invoice-cgst" /> : null}
-        {!invoice.isInterState ? <Line label={strings.invoices.sgst} value={formatCurrency(invoice.sgst)} testID="invoice-sgst" /> : null}
+        {invoice.docType !== 'Bill' && invoice.isInterState ? <Line label={strings.invoices.igst} value={formatCurrency(invoice.igst)} testID="invoice-igst" /> : null}
+        {invoice.docType !== 'Bill' && !invoice.isInterState ? <Line label={strings.invoices.cgst} value={formatCurrency(invoice.cgst)} testID="invoice-cgst" /> : null}
+        {invoice.docType !== 'Bill' && !invoice.isInterState ? <Line label={strings.invoices.sgst} value={formatCurrency(invoice.sgst)} testID="invoice-sgst" /> : null}
         <View style={styles.divider} />
         <Line label={strings.invoices.total} value={formatCurrency(invoice.grandTotal)} strong testID="invoice-total" />
       </Card>
@@ -240,7 +240,7 @@ export function InvoiceDetailScreen({ route, navigation }: Props) {
       ) : null}
       <Spacer size="sm" />
       <PrimaryButton title={`${strings.invoices.sale} #${invoice.salesOrderId}`} variant="secondary" onPress={() => navigation.navigate('SaleDetail', { businessId, saleId: invoice.salesOrderId })} testID="invoice-open-sale" />
-      {isAdmin && invoice.status === 'Issued' && invoice.docType === 'TaxInvoice' ? (
+      {isAdmin && invoice.status === 'Issued' && invoice.docType !== 'CreditNote' ? (
         <>
           <Spacer size="sm" />
           <PrimaryButton

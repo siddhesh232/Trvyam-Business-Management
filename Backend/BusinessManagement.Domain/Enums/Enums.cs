@@ -6,7 +6,7 @@ public enum PaymentRecordStatus : byte { Valid = 1, Reversed = 2 }
 public enum PaymentStatus { Unpaid, PartiallyPaid, Paid }
 public enum SalesOrderStatus : byte { Active = 1, Cancelled = 2 }
 public enum SalesReturnStatus : byte { Accepted = 1, Voided = 2 }
-public enum InvoiceDocType : byte { TaxInvoice = 1, CreditNote = 2 }
+public enum InvoiceDocType : byte { TaxInvoice = 1, CreditNote = 2, Bill = 3 }
 public enum InvoiceStatus : byte { Issued = 1, Cancelled = 2, Amended = 3 }
 public enum AdjustmentType : byte { OtherIncome = 1, Loss = 2, Adjustment = 3 }
 public enum AdjustmentDirection : byte { IncreasesProfit = 1, DecreasesProfit = 2 }

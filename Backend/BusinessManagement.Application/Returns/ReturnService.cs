@@ -37,7 +37,8 @@ public sealed class ReturnService(IAppDbContext db, IBusinessAccessService acces
         // If the sale has an issued invoice a credit note is needed: allocate its number BEFORE loading tracked entities
         // (the allocator may reset the change tracker when it loses a race to create the counter row).
         var hasInvoice = await db.SalesOrders.AsNoTracking().Where(o => o.Id == saleId && o.BusinessId == businessId).Select(o => o.InvoiceId).FirstOrDefaultAsync(ct);
-        int? creditSeq = hasInvoice is not null ? await sequences.NextAsync(businessId, fy, InvoiceDocType.CreditNote, ct) : null;
+        var needsCreditNote = hasInvoice is not null && await db.GstInvoices.AnyAsync(i => i.Id == hasInvoice && i.DocType == InvoiceDocType.TaxInvoice, ct);
+        int? creditSeq = needsCreditNote ? await sequences.NextAsync(businessId, fy, InvoiceDocType.CreditNote, ct) : null;
 
         var sale = await db.SalesOrders.Include(o => o.Items).FirstOrDefaultAsync(o => o.Id == saleId && o.BusinessId == businessId, ct)
                    ?? throw new NotFoundException("Sale not found.");

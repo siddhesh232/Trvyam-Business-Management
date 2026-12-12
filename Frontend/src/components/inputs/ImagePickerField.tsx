@@ -10,7 +10,7 @@ import { AppText } from '../common/AppText';
 /** What the person chose: a new image (base64) to upload, or a removal. */
 export type PickedImage = { kind: 'new'; contentType: string; base64: string } | { kind: 'remove' } | null;
 
-export const MAX_IMAGE_BYTES = 500 * 1024;
+export const MAX_IMAGE_BYTES = 1024 * 1024;
 
 interface ImagePickerFieldProps {
   label: string;
@@ -22,7 +22,7 @@ interface ImagePickerFieldProps {
   testID: string;
 }
 
-/** Choose / replace / remove an image. The picker shrinks it (max 800 px) so it stays under the server's 500 KB limit. */
+/** Choose / replace / remove an image. The picker shrinks it (max 600 px) so it stays under the server's 1 MB limit. */
 export function ImagePickerField({ label, hint, loadExisting, value, onChange, testID }: ImagePickerFieldProps) {
   const [existing, setExisting] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -39,7 +39,7 @@ export function ImagePickerField({ label, hint, loadExisting, value, onChange, t
 
   const choose = async () => {
     setError(null);
-    const result = await launchImageLibrary({ mediaType: 'photo', includeBase64: true, maxWidth: 800, maxHeight: 800, quality: 0.8, selectionLimit: 1 });
+    const result = await launchImageLibrary({ mediaType: 'photo', includeBase64: true, maxWidth: 600, maxHeight: 600, quality: 0.8, selectionLimit: 1 });
     if (result.didCancel) {
       return;
     }
@@ -52,7 +52,8 @@ export function ImagePickerField({ label, hint, loadExisting, value, onChange, t
       setError(strings.businessAdmin.imageFailed);
       return;
     }
-    const type = asset.type === 'image/png' ? 'image/png' : 'image/jpeg';
+    // Go by the file's first bytes where they are recognised: the server checks them, and some phones report the type wrongly.
+    const type = asset.base64.startsWith('iVBOR') || (!asset.base64.startsWith('/9j/') && asset.type === 'image/png') ? 'image/png' : 'image/jpeg';
     if (Math.floor((asset.base64.length * 3) / 4) > MAX_IMAGE_BYTES) {
       setError(strings.businessAdmin.imageTooBig);
       return;

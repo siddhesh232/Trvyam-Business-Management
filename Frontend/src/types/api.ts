@@ -533,6 +533,7 @@ export interface SaleItemRequest {
 }
 
 export interface CreateSaleRequest {
+  withoutGst?: boolean;
   customerId: number;
   orderDate: string;
   items: SaleItemRequest[];
@@ -540,6 +541,7 @@ export interface CreateSaleRequest {
 }
 
 export interface UpdateSaleRequest {
+  withoutGst?: boolean;
   orderDate: string;
   items: SaleItemRequest[];
   orderDiscount: number;
@@ -751,4 +753,27 @@ export interface AuditLogEntry {
   oldValues: string | null;
   newValues: string | null;
   ipAddress: string | null;
+}
+
+export interface LowStockNotice {
+  productId: number;
+  productName: string;
+  stockQuantity: number;
+  unit: string;
+  businessId: number;
+}
+
+export interface PaymentDueNotice {
+  businessId: number;
+  businessName: string;
+  saleId: number;
+  customerName: string;
+  outstanding: number;
+  since: string;
+  days: number;
+}
+
+export interface Notifications {
+  lowStock: LowStockNotice[];
+  paymentsDue: PaymentDueNotice[];
 }

@@ -21,7 +21,8 @@ import { createBusiness, deleteBusiness, updateBusiness } from '../../store/acti
 import { fetchBusinessDetail } from '../../store/actions/businessActions';
 import { fetchMembers } from '../../store/actions/memberActions';
 import { businessImageService } from '../../services/businessImageService';
-import type { BusinessImageKind } from '../../types/api';
+import type { BusinessDetail, BusinessImageKind } from '../../types/api';
+import { toApiError } from '../../utils/apiClient';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { selectIsAdmin } from '../../store/selectors/authSelectors';
 import { selectBusinessDetail } from '../../store/selectors/businessSelectors';
@@ -41,7 +42,10 @@ export function BusinessFormScreen({ route, navigation }: Props) {
   const isEdit = businessId !== undefined;
   const dispatch = useAppDispatch();
   const isAdmin = useAppSelector(selectIsAdmin);
-  const existing = useAppSelector(selectBusinessDetail(businessId ?? -1));
+  const loaded = useAppSelector(selectBusinessDetail(businessId ?? -1));
+  // A new business whose image upload failed is already saved: the next Save must update it, not create another.
+  const [created, setCreated] = useState<BusinessDetail | null>(null);
+  const existing = loaded ?? created ?? undefined;
   const people = useAppSelector(selectMembers).filter(m => m.isActive && m.role !== 'Admin');
   const [isActive, setIsActive] = useState(existing?.isActive ?? true);
   const [memberIds, setMemberIds] = useState<number[]>([]);
@@ -104,8 +108,12 @@ export function BusinessFormScreen({ route, navigation }: Props) {
     if (result.meta.requestStatus === 'fulfilled') {
       const saved = (result as { payload?: { id?: number } }).payload;
       const businessIdSaved = existing?.id ?? saved?.id;
-      if (businessIdSaved !== undefined && !(await uploadImages(businessIdSaved))) {
-        setFormError(strings.businessAdmin.imageUploadFailed);
+      const failure = businessIdSaved !== undefined ? await uploadImages(businessIdSaved) : null;
+      if (failure) {
+        if (!existing && saved) {
+          setCreated(saved as BusinessDetail);
+        }
+        setFormError(strings.businessAdmin.imageUploadFailed(failure));
         return;
       }
       if (businessIdSaved !== undefined && (logo || signature)) {
@@ -117,10 +125,10 @@ export function BusinessFormScreen({ route, navigation }: Props) {
     }
   });
 
-  /** Sends the chosen / removed logo and signature. Returns false when any of them failed. */
-  const uploadImages = async (id: number): Promise<boolean> => {
+  /** Sends the chosen / removed logo and signature. Returns what went wrong, or null. */
+  const uploadImages = async (id: number): Promise<string | null> => {
     const jobs: [BusinessImageKind, PickedImage][] = [['logo', logo], ['signature', signature]];
-    let ok = true;
+    let failure: string | null = null;
     for (const [kind, picked] of jobs) {
       if (!picked) {
         continue;
@@ -131,11 +139,12 @@ export function BusinessFormScreen({ route, navigation }: Props) {
         } else {
           await businessImageService.remove(id, kind);
         }
-      } catch {
-        ok = false;
+      } catch (error) {
+        const { message, status } = toApiError(error);
+        failure = `${kind}: ${message}${status ? ` (error ${status})` : ''}`;
       }
     }
-    return ok;
+    return failure;
   };
 
   const onDelete = async () => {

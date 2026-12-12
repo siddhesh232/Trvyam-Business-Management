@@ -61,7 +61,7 @@ public sealed class BusinessesController(IBusinessService businesses) : Controll
         return File(image.Content, image.ContentType);
     }
 
-    /// <summary>Uploads or replaces the logo or signature (base64 PNG/JPEG, max 500 KB).</summary>
+    /// <summary>Uploads or replaces the logo or signature (base64 PNG/JPEG, max 1 MB).</summary>
     [HttpPut("{businessId:long}/images/{kind}"), Authorize(Roles = "Admin")]
     [RequestSizeLimit(2_000_000)]
     public async Task<IActionResult> SetImage(long businessId, string kind, UploadBusinessImageRequest request, CancellationToken ct)

@@ -16,6 +16,6 @@ public sealed class UploadBusinessImageRequestValidator : AbstractValidator<Uplo
     public UploadBusinessImageRequestValidator()
     {
         RuleFor(x => x.ContentType).NotEmpty().MaximumLength(50);
-        RuleFor(x => x.Base64).NotEmpty().MaximumLength(700_000);
+        RuleFor(x => x.Base64).NotEmpty().MaximumLength(1_400_000);
     }
 }

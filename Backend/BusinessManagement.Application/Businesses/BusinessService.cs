@@ -171,7 +171,7 @@ public sealed class BusinessService(IAppDbContext db, ICurrentUser current, Memb
     }
 
     // ------------------------------------------------------------------ logo and signature images
-    public const int MaxImageBytes = 500 * 1024;
+    public const int MaxImageBytes = 1024 * 1024;
     private static readonly string[] ImageKinds = [BusinessImage.Logo, BusinessImage.Signature];
     private static readonly string[] ImageTypes = ["image/png", "image/jpeg"];
 
@@ -193,7 +193,7 @@ public sealed class BusinessService(IAppDbContext db, ICurrentUser current, Memb
         try { bytes = Convert.FromBase64String(r.Base64); }
         catch (FormatException) { throw Fail.Validation("base64", "The image could not be read."); }
         if (bytes.Length == 0) throw Fail.Validation("base64", "The image is empty.");
-        if (bytes.Length > MaxImageBytes) throw Fail.Validation("base64", "The image is larger than 500 KB. Choose a smaller one.");
+        if (bytes.Length > MaxImageBytes) throw Fail.Validation("base64", "The image is larger than 1 MB. Choose a smaller one.");
         if (!LooksLike(bytes, type)) throw Fail.Validation("base64", "The file is not a PNG or JPEG image.");
 
         var image = await db.BusinessImages.FirstOrDefaultAsync(i => i.BusinessId == businessId && i.Kind == k, ct);

@@ -65,6 +65,10 @@ export function BusinessListScreen() {
         </View>
       </View>
 
+      <View style={styles.newRow}>
+        <PrimaryButton title={strings.notifications.title} variant="secondary" onPress={() => navigation.navigate('Notifications')} testID="open-notifications" />
+      </View>
+
       <RequireAdmin>
         <View style={styles.newRow}>
           <PrimaryButton title={strings.businessAdmin.newBusiness} onPress={() => navigation.navigate('BusinessForm', {})} testID="new-business" />

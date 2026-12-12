@@ -72,7 +72,7 @@ public sealed class SalesService(IAppDbContext db, IBusinessAccessService access
         if (!linked) throw Fail.Validation("customerId", "Customer is not linked to this business. Look up or add the customer first.");
 
         var business = await db.Businesses.AsNoTracking().FirstAsync(b => b.Id == businessId, ct);
-        var (lines, totals) = await PriceAsync(businessId, r.Items, r.OrderDiscount, a, ct);
+        var (lines, totals) = await PriceAsync(businessId, r.Items, r.OrderDiscount, r.WithoutGst, a, ct);
 
         var order = new SalesOrder
         {
@@ -99,7 +99,7 @@ public sealed class SalesService(IAppDbContext db, IBusinessAccessService access
         if (order.InvoiceId is not null) throw new ConflictException("An invoice has been issued for this sale. Cancel the invoice before editing.");
         if (await ReturnedAsync(id, ct) > 0) throw new ConflictException("This sale has returns and can no longer be edited.");
 
-        var (lines, totals) = await PriceAsync(businessId, r.Items, r.OrderDiscount, a, ct);
+        var (lines, totals) = await PriceAsync(businessId, r.Items, r.OrderDiscount, r.WithoutGst, a, ct);
         var received = await ReceivedAsync(id, ct);
         if (totals.Final < received)
             throw new ConflictException($"The new total ({totals.Final:0.00}) is lower than the amount already received ({received:0.00}). Reverse a payment first.");
@@ -138,10 +138,12 @@ public sealed class SalesService(IAppDbContext db, IBusinessAccessService access
     }
 
     // ------------------------------------------------------------------ pricing
-    private sealed record PricedLine(Product Product, SaleItemRequest Request, decimal UnitPrice);
+    private sealed record PricedLine(Product Product, SaleItemRequest Request, decimal UnitPrice, decimal GstRate);
 
-    private async Task<(List<PricedLine>, SaleTotals)> PriceAsync(long businessId, IReadOnlyList<SaleItemRequest> items, decimal orderDiscount, BusinessAccess a, CancellationToken ct)
+    private async Task<(List<PricedLine>, SaleTotals)> PriceAsync(long businessId, IReadOnlyList<SaleItemRequest> items, decimal orderDiscount, bool withoutGst, BusinessAccess a, CancellationToken ct)
     {
+        if (withoutGst && !a.IsAdmin && await db.Businesses.AnyAsync(b => b.Id == businessId && b.GstNumber != null && b.GstNumber != "", ct))
+            throw Fail.Validation("withoutGst", "Only the Admin can bill without GST for a GST-registered business.");
         var ids = items.Select(i => i.ProductId).Distinct().ToList();
         // Sales must use the predefined catalogue: active products mapped to THIS business only (FRD s.7).
         var products = await db.Products.AsNoTracking()
@@ -158,12 +160,12 @@ public sealed class SalesService(IAppDbContext db, IBusinessAccessService access
                 if (!a.IsAdmin) throw Fail.Validation("items", "Only the Admin can change the selling price.");
                 price = over;
             }
-            lines.Add(new PricedLine(p, item, price));
+            lines.Add(new PricedLine(p, item, price, withoutGst ? 0m : p.GstRate));
         }
 
         try
         {
-            var totals = SalesCalculator.Calculate(lines.Select(l => new SaleLineInput(l.Request.Quantity, l.UnitPrice, l.Request.ItemDiscount, l.Product.GstRate)).ToList(), orderDiscount);
+            var totals = SalesCalculator.Calculate(lines.Select(l => new SaleLineInput(l.Request.Quantity, l.UnitPrice, l.Request.ItemDiscount, l.GstRate)).ToList(), orderDiscount);
             return (lines, totals);
         }
         catch (DomainException ex) when (ex.Code == "invalid_amount")
@@ -182,7 +184,7 @@ public sealed class SalesService(IAppDbContext db, IBusinessAccessService access
         lines.Select((l, i) => new SalesOrderItem
         {
             ProductId = l.Product.Id, ProductNameSnapshot = l.Product.Name, HsnCodeSnapshot = l.Product.HsnCode, Unit = l.Product.Unit,
-            Quantity = l.Request.Quantity, UnitPrice = l.UnitPrice, GstRate = l.Product.GstRate,
+            Quantity = l.Request.Quantity, UnitPrice = l.UnitPrice, GstRate = l.GstRate,
             DiscountAmount = t.Lines[i].Discount, TaxableAmount = t.Lines[i].Taxable, GstAmount = t.Lines[i].Gst, TotalAmount = t.Lines[i].Total
         }).ToList();
 

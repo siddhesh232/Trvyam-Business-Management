@@ -84,9 +84,9 @@ describe('BusinessFormScreen', () => {
     await waitFor(() => expect(goBack).toHaveBeenCalled());
   });
 
-  it('refuses an image over 500 KB before uploading', async () => {
+  it('refuses an image over 1 MB before uploading', async () => {
     const picker = launchImageLibrary as jest.Mock;
-    picker.mockResolvedValueOnce({ assets: [{ base64: 'A'.repeat(700_000), type: 'image/png' }] });
+    picker.mockResolvedValueOnce({ assets: [{ base64: 'A'.repeat(1_500_000), type: 'image/png' }] });
     const utils = renderWithStore(<BusinessFormScreen route={formRoute({})} navigation={{ goBack: jest.fn() } as never} />, stateWith(false));
     await settle();
     fireEvent.press(utils.getByTestId('business-logo-choose'));

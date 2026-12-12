@@ -15,6 +15,7 @@ import { ExpenseFormScreen } from '../screens/Expenses/ExpenseFormScreen';
 import { ExpenseListScreen } from '../screens/Expenses/ExpenseListScreen';
 import { BusinessCatalogScreen } from '../screens/Products/BusinessCatalogScreen';
 import { BusinessProductFormScreen } from '../screens/Products/BusinessProductFormScreen';
+import { NotificationsScreen } from '../screens/Notifications/NotificationsScreen';
 import { InvoiceDetailScreen } from '../screens/Invoices/InvoiceDetailScreen';
 import { InvoiceListScreen } from '../screens/Invoices/InvoiceListScreen';
 import { AdjustmentFormScreen } from '../screens/Adjustments/AdjustmentFormScreen';
@@ -35,6 +36,7 @@ export function BusinessNavigator() {
   return (
     <Stack.Navigator screenOptions={{ headerStyle: { backgroundColor: colors.background }, headerShadowVisible: false, headerTintColor: colors.primary, contentStyle: { backgroundColor: colors.background } }}>
       <Stack.Screen name="BusinessList" component={BusinessListScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ title: strings.notifications.title }} />
       <Stack.Screen name="BusinessDetail" component={BusinessDetailScreen} options={({ route }) => ({ title: route.params.name ?? 'Business' })} />
       <Stack.Screen name="ExpenseList" component={ExpenseListScreen} options={{ title: strings.expenses.title }} />
       <Stack.Screen name="ExpenseByMember" component={ExpenseByMemberScreen} options={{ title: strings.expenses.memberWise }} />

@@ -22,6 +22,8 @@ export interface SaleDraft {
   orderDate: string;
   orderDiscount: string;
   lines: SaleLineDraft[];
+  /** Non-GST bill. */
+  withoutGst?: boolean;
 }
 
 export interface SaleLineErrors {
@@ -67,6 +69,7 @@ export function draftFromOrder(order: SalesOrder, isAdmin: boolean): SaleDraft {
   return {
     orderDate: order.orderDate,
     orderDiscount: '',
+    withoutGst: order.items.length > 0 && order.items.every(item => item.gstRate === 0),
     lines: order.items.map(item => ({
       productId: item.productId,
       name: item.productName,
@@ -128,11 +131,11 @@ function toItems(draft: SaleDraft, isAdmin: boolean): SaleItemRequest[] {
 }
 
 export function toCreateSaleRequest(draft: SaleDraft, customerId: number, isAdmin: boolean): CreateSaleRequest {
-  return { customerId, orderDate: draft.orderDate.trim(), items: toItems(draft, isAdmin), orderDiscount: num(draft.orderDiscount) };
+  return { customerId, orderDate: draft.orderDate.trim(), items: toItems(draft, isAdmin), orderDiscount: num(draft.orderDiscount), ...(draft.withoutGst ? { withoutGst: true } : {}) };
 }
 
 export function toUpdateSaleRequest(draft: SaleDraft, isAdmin: boolean): UpdateSaleRequest {
-  return { orderDate: draft.orderDate.trim(), items: toItems(draft, isAdmin), orderDiscount: num(draft.orderDiscount) };
+  return { orderDate: draft.orderDate.trim(), items: toItems(draft, isAdmin), orderDiscount: num(draft.orderDiscount), ...(draft.withoutGst ? { withoutGst: true } : {}) };
 }
 
 /** The server reports problems under names like "items" or "Items[0].Quantity"; the form shows the first one it can. */

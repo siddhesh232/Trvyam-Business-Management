@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { PrimaryButton } from '../../components/buttons/PrimaryButton';
 import { Card } from '../../components/cards/Card';
@@ -11,11 +11,12 @@ import { Spacer } from '../../components/common/Spacer';
 import { SaleCustomerPicker } from '../../components/feature-specific/SaleCustomerPicker';
 import { SaleProductPicker } from '../../components/feature-specific/SaleProductPicker';
 import { LabeledInput } from '../../components/inputs/LabeledInput';
+import { colors } from '../../constants/colors';
 import { strings } from '../../constants/strings';
 import type { BusinessStackParamList } from '../../navigation/types';
 import { createSale, updateSale } from '../../store/actions/salesActions';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
-import { selectCan } from '../../store/selectors/businessSelectors';
+import { selectBusinessDetail, selectCan } from '../../store/selectors/businessSelectors';
 import { selectSaleDetail } from '../../store/selectors/saleSelectors';
 import { spacing } from '../../theme/spacing';
 import type { CatalogProduct, Customer } from '../../types/api';
@@ -38,7 +39,10 @@ export function SaleFormScreen({ route, navigation }: Props) {
   const canViewProducts = useAppSelector(selectCan(businessId, 'ViewProducts'));
   const existing = useAppSelector(selectSaleDetail(businessId, saleId ?? -1))?.order ?? null;
 
-  const [draft, setDraft] = useState<SaleDraft>(() => (existing ? draftFromOrder(existing, isAdmin) : emptySaleDraft()));
+  const business = useAppSelector(selectBusinessDetail(businessId));
+  const unregistered = !!business && !business.gstNumber;
+  // A business without a GSTIN starts with non-GST bills; a registered one can only be switched by the Admin.
+  const [draft, setDraft] = useState<SaleDraft>(() => (existing ? draftFromOrder(existing, isAdmin) : { ...emptySaleDraft(), withoutGst: unregistered }));
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [errors, setErrors] = useState<SaleFormErrors | null>(null);
   const [customerError, setCustomerError] = useState<string | undefined>();
@@ -180,6 +184,12 @@ export function SaleFormScreen({ route, navigation }: Props) {
         <SaleProductPicker businessId={businessId} browse={canViewProducts} addedIds={addedIds} onAdd={addProduct} />
       </View>
 
+      {isAdmin || unregistered ? (
+        <View style={[styles.row, styles.note]}>
+          <AppText style={styles.flex}>{strings.sales.withoutGst}</AppText>
+          <Switch testID="sale-without-gst" accessibilityLabel={strings.sales.withoutGst} value={!!draft.withoutGst} onValueChange={v => setDraft(d => ({ ...d, withoutGst: v }))} trackColor={{ true: colors.primaryLight, false: colors.border }} thumbColor={draft.withoutGst ? colors.primary : colors.surface} />
+        </View>
+      ) : null}
       <LabeledInput label={strings.sales.orderDiscount} value={draft.orderDiscount} onChangeText={t => setDraft(d => ({ ...d, orderDiscount: t }))} keyboardType="decimal-pad" error={errors?.orderDiscount} testID="sale-order-discount" />
       {editing ? (
         <AppText variant="caption" color="textMuted" style={styles.note} testID="sale-edit-note">

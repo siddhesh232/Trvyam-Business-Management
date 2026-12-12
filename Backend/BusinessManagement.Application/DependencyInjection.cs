@@ -6,6 +6,7 @@ using BusinessManagement.Application.Customers;
 using BusinessManagement.Application.Expenses;
 using BusinessManagement.Application.Financials;
 using BusinessManagement.Application.Invoices;
+using BusinessManagement.Application.Notifications;
 using BusinessManagement.Application.Payments;
 using BusinessManagement.Application.Returns;
 using BusinessManagement.Application.Sales;
@@ -40,6 +41,7 @@ public static class DependencyInjection
         services.AddScoped<FinancialDataLoader>();
         services.AddScoped<IDashboardService, DashboardService>();
         services.AddScoped<IReportService, ReportService>();
+        services.AddScoped<INotificationService, NotificationService>();
         return services;
     }
 }

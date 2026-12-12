@@ -27,6 +27,7 @@ public sealed class QuestPdfInvoiceGenerator : IInvoicePdfGenerator
         var x = extras ?? new InvoicePrintExtras(null, null, null);
         var title = inv.DocTitle.Equals("TAX INVOICE", StringComparison.OrdinalIgnoreCase) ? "Tax Invoice"
             : CultureInfo.InvariantCulture.TextInfo.ToTitleCase(inv.DocTitle.ToLowerInvariant());
+        var plain = inv.DocTitle.Equals("BILL", StringComparison.OrdinalIgnoreCase);   // non-GST bill: no GST columns or tax summary
         var hasDiscount = inv.Lines.Any(l => l.Discount != 0);
         var lineTotal = inv.Lines.Sum(l => l.Total);
         var gstTotal = inv.Cgst + inv.Sgst + inv.Igst;
@@ -65,10 +66,10 @@ public sealed class QuestPdfInvoiceGenerator : IInvoicePdfGenerator
                         {
                             meta.Item().BorderBottom(Line).BorderColor(Colors.Grey.Darken1).Row(r =>
                             {
-                                r.RelativeItem().BorderRight(Line).BorderColor(Colors.Grey.Darken1).Padding(4).Element(c => Labelled(c, "Invoice No.", inv.InvoiceNumber));
+                                r.RelativeItem().BorderRight(Line).BorderColor(Colors.Grey.Darken1).Padding(4).Element(c => Labelled(c, plain ? "Bill No." : "Invoice No.", inv.InvoiceNumber));
                                 r.RelativeItem().Padding(4).Element(c => Labelled(c, "Date", inv.InvoiceDate.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture)));
                             });
-                            meta.Item().BorderBottom(Line).BorderColor(Colors.Grey.Darken1).Row(r =>
+                            if (!plain) meta.Item().BorderBottom(Line).BorderColor(Colors.Grey.Darken1).Row(r =>
                             {
                                 r.RelativeItem().BorderRight(Line).BorderColor(Colors.Grey.Darken1).Padding(4)
                                     .Element(c => Labelled(c, "Place of Supply", IndianStates.Label(inv.PlaceOfSupplyState)));
@@ -99,7 +100,8 @@ public sealed class QuestPdfInvoiceGenerator : IInvoicePdfGenerator
                             c.ConstantColumn(18); c.RelativeColumn(3.2f); c.RelativeColumn(1.1f); c.RelativeColumn(0.9f); c.RelativeColumn(0.7f);
                             c.RelativeColumn(1.2f);
                             if (hasDiscount) c.RelativeColumn(1f);
-                            c.RelativeColumn(1.6f); c.RelativeColumn(1.4f);
+                            if (!plain) c.RelativeColumn(1.6f);
+                            c.RelativeColumn(1.4f);
                         });
                         table.Header(h =>
                         {
@@ -110,7 +112,7 @@ public sealed class QuestPdfInvoiceGenerator : IInvoicePdfGenerator
                             h.Cell().Element(Head).AlignRight().Text("Unit");
                             h.Cell().Element(Head).AlignRight().Text("Price/ Unit");
                             if (hasDiscount) h.Cell().Element(Head).AlignRight().Text("Discount");
-                            h.Cell().Element(Head).AlignRight().Text("GST");
+                            if (!plain) h.Cell().Element(Head).AlignRight().Text("GST");
                             h.Cell().Element(Head).AlignRight().Text("Amount");
                         });
                         foreach (var l in inv.Lines)
@@ -122,7 +124,7 @@ public sealed class QuestPdfInvoiceGenerator : IInvoicePdfGenerator
                             table.Cell().Element(Body).AlignRight().Text(l.Unit);
                             table.Cell().Element(Body).AlignRight().Text(Money(l.UnitPrice));
                             if (hasDiscount) table.Cell().Element(Body).AlignRight().Text(Money(l.Discount));
-                            table.Cell().Element(Body).AlignRight().Text($"{Money(l.Cgst + l.Sgst + l.Igst)} ({Rate(l.GstRate)})");
+                            if (!plain) table.Cell().Element(Body).AlignRight().Text($"{Money(l.Cgst + l.Sgst + l.Igst)} ({Rate(l.GstRate)})");
                             table.Cell().Element(Body).AlignRight().Text(Money(l.Total));
                         }
                         table.Cell().Element(Body).Text("");
@@ -132,7 +134,7 @@ public sealed class QuestPdfInvoiceGenerator : IInvoicePdfGenerator
                         table.Cell().Element(Body).Text("");
                         table.Cell().Element(Body).Text("");
                         if (hasDiscount) table.Cell().Element(Body).AlignRight().Text(Money(inv.Lines.Sum(l => l.Discount))).SemiBold();
-                        table.Cell().Element(Body).AlignRight().Text(Money(gstTotal)).SemiBold();
+                        if (!plain) table.Cell().Element(Body).AlignRight().Text(Money(gstTotal)).SemiBold();
                         table.Cell().Element(Body).AlignRight().Text(Money(lineTotal)).SemiBold();
                     });
 
@@ -141,7 +143,7 @@ public sealed class QuestPdfInvoiceGenerator : IInvoicePdfGenerator
                     {
                         row.RelativeItem().BorderRight(Line).BorderColor(Colors.Grey.Darken1).Padding(4).Column(c =>
                         {
-                            c.Item().Text("Invoice Amount In Words").SemiBold();
+                            c.Item().Text(plain ? "Bill Amount In Words" : "Invoice Amount In Words").SemiBold();
                             c.Item().PaddingTop(2).Text(AmountInWords.Rupees(inv.GrandTotal));
                         });
                         row.RelativeItem().Column(c =>
@@ -161,7 +163,7 @@ public sealed class QuestPdfInvoiceGenerator : IInvoicePdfGenerator
                     var groups = inv.Lines.GroupBy(l => (Hsn: l.Hsn ?? "", l.GstRate))
                         .Select(g => (g.Key.Hsn, g.Key.GstRate, Taxable: g.Sum(l => l.Taxable), Cgst: g.Sum(l => l.Cgst), Sgst: g.Sum(l => l.Sgst), Igst: g.Sum(l => l.Igst)))
                         .OrderBy(g => g.Hsn).ThenBy(g => g.GstRate).ToList();
-                    box.Item().BorderTop(Line).BorderColor(Colors.Grey.Darken1).Table(table =>
+                    if (!plain) box.Item().BorderTop(Line).BorderColor(Colors.Grey.Darken1).Table(table =>
                     {
                         table.ColumnsDefinition(c =>
                         {
@@ -239,7 +241,7 @@ public sealed class QuestPdfInvoiceGenerator : IInvoicePdfGenerator
                     });
                 });
 
-                col.Item().PaddingTop(4).AlignCenter().Text("This is a computer-generated invoice.").FontSize(7).FontColor(Colors.Grey.Darken1);
+                col.Item().PaddingTop(4).AlignCenter().Text(plain ? "This is a computer-generated bill." : "This is a computer-generated invoice.").FontSize(7).FontColor(Colors.Grey.Darken1);
             });
 
             page.Footer().AlignCenter().Text(t => { t.Span("Page ").FontSize(7); t.CurrentPageNumber().FontSize(7); t.Span(" of ").FontSize(7); t.TotalPages().FontSize(7); });

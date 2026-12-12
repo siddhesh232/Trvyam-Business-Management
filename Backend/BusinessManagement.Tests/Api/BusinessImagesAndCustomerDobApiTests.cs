@@ -39,7 +39,7 @@ public sealed class BusinessImagesAndCustomerDobApiTests(ApiFixture fx)
 
         (await admin.PutAsJsonAsync($"{url}/logo", new { contentType = "image/gif", base64 = TinyPng })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await admin.PutAsJsonAsync($"{url}/logo", new { contentType = "image/jpeg", base64 = TinyPng })).StatusCode.Should().Be(HttpStatusCode.BadRequest, "PNG bytes are not a JPEG");
-        (await admin.PutAsJsonAsync($"{url}/logo", new { contentType = "image/png", base64 = Convert.ToBase64String(new byte[600 * 1024]) })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await admin.PutAsJsonAsync($"{url}/logo", new { contentType = "image/png", base64 = Convert.ToBase64String(new byte[1100 * 1024]) })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await admin.PutAsJsonAsync($"{url}/stamp", new { contentType = "image/png", base64 = TinyPng })).StatusCode.Should().Be(HttpStatusCode.NotFound);
 
         (await admin.DeleteAsync($"{url}/signature")).StatusCode.Should().Be(HttpStatusCode.NoContent);

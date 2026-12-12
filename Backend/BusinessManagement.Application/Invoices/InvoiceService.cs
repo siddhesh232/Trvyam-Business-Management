@@ -29,18 +29,23 @@ public sealed class InvoiceService(IAppDbContext db, IBusinessAccessService acce
 
         await using var tx = await db.BeginTransactionAsync(ct);
 
+        // A sale with no GST on it gets a plain bill, numbered in its own series so the GST series has no gaps.
+        var nonGst = await db.SalesOrders.AsNoTracking().Where(o => o.Id == saleId && o.BusinessId == businessId).Select(o => o.GstAmount == 0m).FirstOrDefaultAsync(ct);
+        var docType = nonGst ? InvoiceDocType.Bill : InvoiceDocType.TaxInvoice;
+
         // 1) Next gapless number for this business/year, allocated under a row lock inside this transaction.
-        var seq = await sequences.NextAsync(businessId, fy, InvoiceDocType.TaxInvoice, ct);
+        var seq = await sequences.NextAsync(businessId, fy, docType, ct);
 
         // 2) Validate the sale and the parties.
         var business = await db.Businesses.AsNoTracking().FirstAsync(b => b.Id == businessId, ct);
-        if (string.IsNullOrWhiteSpace(business.GstNumber) || string.IsNullOrWhiteSpace(business.AddressLine) || string.IsNullOrWhiteSpace(business.StateCode))
+        if (!nonGst && (string.IsNullOrWhiteSpace(business.GstNumber) || string.IsNullOrWhiteSpace(business.AddressLine) || string.IsNullOrWhiteSpace(business.StateCode)))
             throw new DomainException("The business needs a GSTIN, an address and a state before GST invoices can be issued. Update the business details first.", "business_incomplete");
 
         var order = await db.SalesOrders.Include(o => o.Items).FirstOrDefaultAsync(o => o.Id == saleId && o.BusinessId == businessId, ct)
                     ?? throw new NotFoundException("Sale not found.");
         if (order.Status != SalesOrderStatus.Active) throw new ConflictException("This sale is cancelled.");
-        if (order.InvoiceId is not null || await db.GstInvoices.AnyAsync(i => i.SalesOrderId == saleId && i.DocType == InvoiceDocType.TaxInvoice && i.Status == InvoiceStatus.Issued, ct))
+        if ((order.GstAmount == 0m) != nonGst) throw new ConflictException("The sale was changed at the same moment. Please try again.");
+        if (order.InvoiceId is not null || await db.GstInvoices.AnyAsync(i => i.SalesOrderId == saleId && i.DocType != InvoiceDocType.CreditNote && i.Status == InvoiceStatus.Issued, ct))
             throw new ConflictException("An invoice has already been issued for this sale.");
         var customer = await db.Customers.IgnoreQueryFilters().AsNoTracking().FirstAsync(c => c.Id == order.CustomerId, ct);
         var sellerEmail = business.Email ?? await db.Users.AsNoTracking().Where(u => u.Role == UserRole.Admin && u.Email != null)
@@ -48,9 +53,9 @@ public sealed class InvoiceService(IAppDbContext db, IBusinessAccessService acce
 
         // 3) Place of supply decides CGST+SGST (same state) or IGST (different state).
         var place = order.PlaceOfSupplyState ?? customer.StateCode ?? business.StateCode;
-        var interState = place != business.StateCode;
+        var interState = !nonGst && place != business.StateCode;
 
-        var number = InvoiceRules.FormatNumber("INV", fy, seq);
+        var number = InvoiceRules.FormatNumber(nonGst ? "BILL" : "INV", fy, seq);
         var lines = order.Items.OrderBy(i => i.Id).Select((i, idx) =>
         {
             var (cgst, sgst, igst) = InvoiceRules.SplitGst(i.GstAmount, interState);
@@ -58,9 +63,9 @@ public sealed class InvoiceService(IAppDbContext db, IBusinessAccessService acce
                 i.DiscountAmount, i.TaxableAmount, i.GstRate, cgst, sgst, igst, i.TotalAmount);
         }).ToList();
 
-        var snapshot = new InvoiceSnapshot("TAX INVOICE", number, date,
-            new InvoiceParty(business.Name, business.GstNumber, business.AddressLine, business.StateCode, business.Phone, sellerEmail),
-            new InvoiceParty(customer.Name, customer.Gstin, customer.Address, customer.StateCode, customer.Mobile),
+        var snapshot = new InvoiceSnapshot(nonGst ? "BILL" : "TAX INVOICE", number, date,
+            new InvoiceParty(business.Name, nonGst ? null : business.GstNumber, business.AddressLine, business.StateCode, business.Phone, sellerEmail),
+            new InvoiceParty(customer.Name, nonGst ? null : customer.Gstin, customer.Address, customer.StateCode, customer.Mobile),
             place, interState, lines, order.Subtotal, order.DiscountAmount, order.TaxableAmount,
             lines.Sum(l => l.Cgst), lines.Sum(l => l.Sgst), lines.Sum(l => l.Igst), order.FinalAmount, order.Id, order.OrderDate);
 
@@ -69,7 +74,7 @@ public sealed class InvoiceService(IAppDbContext db, IBusinessAccessService acce
 
         var invoice = new GstInvoice
         {
-            BusinessId = businessId, SalesOrderId = saleId, DocType = InvoiceDocType.TaxInvoice, FinancialYear = fy, SequenceNumber = seq,
+            BusinessId = businessId, SalesOrderId = saleId, DocType = docType, FinancialYear = fy, SequenceNumber = seq,
             InvoiceNumber = number, InvoiceDate = date, IsInterState = interState, TaxableAmount = snapshot.Taxable,
             Cgst = snapshot.Cgst, Sgst = snapshot.Sgst, Igst = snapshot.Igst, GrandTotal = snapshot.GrandTotal,
             SnapshotJson = JsonSerializer.Serialize(snapshot, Json), Status = InvoiceStatus.Issued, IssuedBy = a.UserId, IssuedAt = now
@@ -139,7 +144,7 @@ public sealed class InvoiceService(IAppDbContext db, IBusinessAccessService acce
         var inv = await GetAsync(businessId, invoiceId, ct, requireView: true);
         var images = await db.BusinessImages.AsNoTracking().Where(i => i.BusinessId == businessId).ToListAsync(ct);
         decimal? received = null;
-        if (inv.DocType == InvoiceDocType.TaxInvoice.ToString())
+        if (inv.DocType != InvoiceDocType.CreditNote.ToString())
             received = await db.SalesOrderPaymentSummaries.AsNoTracking().Where(s => s.SalesOrderId == inv.SalesOrderId)
                 .Select(s => (decimal?)s.TotalReceived).FirstOrDefaultAsync(ct) ?? 0m;
         var extras = new InvoicePrintExtras(images.FirstOrDefault(i => i.Kind == BusinessImage.Logo)?.Content,
@@ -164,7 +169,7 @@ public sealed class InvoiceService(IAppDbContext db, IBusinessAccessService acce
         if (!a.IsAdmin) throw new ForbiddenException();
 
         var inv = await db.GstInvoices.FirstOrDefaultAsync(x => x.Id == invoiceId && x.BusinessId == businessId, ct) ?? throw new NotFoundException("Invoice not found.");
-        if (inv.DocType != InvoiceDocType.TaxInvoice) throw new ConflictException("Only tax invoices can be cancelled.");
+        if (inv.DocType == InvoiceDocType.CreditNote) throw new ConflictException("Credit notes cannot be cancelled.");
         if (inv.Status != InvoiceStatus.Issued) throw new ConflictException("This invoice is already cancelled.");
         if (await db.GstInvoices.AnyAsync(x => x.OriginalInvoiceId == inv.Id && x.DocType == InvoiceDocType.CreditNote && x.Status == InvoiceStatus.Issued, ct))
             throw new ConflictException("Credit notes have been issued against this invoice, so it cannot be cancelled.");
